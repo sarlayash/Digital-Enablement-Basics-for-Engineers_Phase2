@@ -307,7 +307,6 @@ body.pbi-workspace .welcome {
   border-radius: var(--pbi-radius);
   border: 1px solid var(--pbi-rail-border);
   background-color: #161B26;
-  background-image: linear-gradient(96deg, rgba(17, 21, 31, 0.96) 0%, rgba(22, 27, 38, 0.88) 54%, rgba(22, 27, 38, 0.56) 100%), url('/assets/landing-banner.png');
   padding: 24px 28px;
   box-shadow: var(--pbi-elevation);
   margin-bottom: 14px;

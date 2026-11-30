@@ -146,7 +146,7 @@
     .cert strong{font:700 22px Manrope}
     .cert .seal{font-size:38px}
     .foot{text-align:center;color:#939bad;font-size:11px;margin-top:35px;line-height:1.8}
-    .welcome{background-image:linear-gradient(90deg,rgba(16,26,53,.96) 0%,rgba(16,26,53,.83) 43%,rgba(16,26,53,.24) 100%),url('assets/landing-banner.png');background-size:cover;background-position:center}
+    .welcome{background-image:linear-gradient(96deg,rgba(17,21,31,.96) 0%,rgba(22,27,38,.88) 54%,rgba(22,27,38,.56) 100%),url('./assets/landing-banner.png');background-size:cover;background-position:center}
     .founder-note{font:11px 'DM Mono',monospace;letter-spacing:.6px;color:#d6def4;margin-top:14px!important}
     .founder-note b{color:#fff;font-weight:500}
     .welcome>div,.welcome>.journey{z-index:1}
@@ -375,15 +375,15 @@ window.updatePortalClock=function(){const el=$('portalClock');if(el)el.textConte
 window.updatePortalClock();setInterval(window.updatePortalClock,1000);
 load();
   </script>
-  <script src="/assets/qrcode.min.js?v=credential-qr-20261128"></script>
-  <script src="/assets/assessment-engine.js?v=assessment-navigation-20261129"></script>
-  <script src="/assets/daily-learning.js?v=module-feedback-20261130"></script>
-  <script src="/assets/firebase-bridge.js?v=cloud-sync-20261128"></script>
+  <script src="./assets/qrcode.min.js?v=credential-qr-20261128"></script>
+  <script src="./assets/assessment-engine.js?v=assessment-navigation-20261129"></script>
+  <script src="./assets/daily-learning.js?v=module-feedback-20261130"></script>
+  <script src="./assets/firebase-bridge.js?v=cloud-sync-20261128"></script>
   <script>
     (function () {
       var modules = [
-        "/assets/firebase-portal.js?v=account-link-notifications-20261130",
-        "/assets/day3-ai-submissions.js?v=module-flow-20261130"
+        "./assets/firebase-portal.js?v=account-link-notifications-20261130",
+        "./assets/day3-ai-submissions.js?v=module-flow-20261130"
       ];
       modules.forEach(function (src) {
         var s = document.createElement("script");
@@ -394,8 +394,8 @@ load();
       });
     })();
   </script>
-  <script src="/assets/pwa.js"></script>
-  <script src="/assets/hourly-reminders.js?v=module-feedback-20261130"></script>
+  <script src="./assets/pwa.js"></script>
+  <script src="./assets/hourly-reminders.js?v=module-feedback-20261130"></script>
   <script type="module" src="/src/main.tsx"></script>
   <footer class="page-impressions" aria-live="polite">
     <span>Page impressions</span>
