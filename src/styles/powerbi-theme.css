@@ -159,6 +159,10 @@ body.pbi-workspace .nav button {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+body.pbi-workspace .nav button[hidden] {
+  display: none !important;
+}
+
 body.pbi-workspace .nav button:hover {
   background: var(--pbi-rail-hover);
   color: #FFFFFF;

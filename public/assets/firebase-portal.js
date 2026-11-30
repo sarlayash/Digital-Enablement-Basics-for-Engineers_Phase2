@@ -148,7 +148,7 @@ function installPortalControls() {
     profileDetails.append(connect);
   }
   window.firebaseOpenGoogleSignIn = function () {
-    const login = document.querySelector(".loginbox");
+    const login = document.getElementById("login") || document.querySelector(".login");
     if (!login) return;
     login.classList.add("show");
     loginMessage("Sign in with the Google account you use on your other devices. Your saved progress here will be preserved and merged.");
@@ -1634,6 +1634,12 @@ function setAdminAccess(enabled) {
   }
   const nav = document.getElementById("navAdmin");
   if (nav) nav.hidden = !enabled;
+  const profileSub = document.querySelector(".profile > div:nth-child(2) small:not(#firebaseCloudStatus)");
+  if (profileSub) {
+    profileSub.textContent = enabled
+      ? "Course administrator"
+      : (currentUser?.email || "Engineer in the making");
+  }
   if (!enabled) {
     adminUnsubscribes.forEach(unsubscribe => unsubscribe());
     adminUnsubscribes = [];
@@ -1652,6 +1658,8 @@ function setAdminAccess(enabled) {
     adminDetailAttendance = [];
     document.getElementById("firebaseAdminDashboard")?.setAttribute("hidden", "");
   }
+  if (typeof window.render === "function") window.render();
+  window.dispatchEvent(new CustomEvent("pbi:state-updated"));
 }
 
 function autoPunchOutExpiredAttendance(uid = currentUser?.uid) {
@@ -1692,7 +1700,7 @@ window.firebaseSubmitDailyFeedback = async (day, feedback) => {
   if (!currentUser || !cloudReady) throw new Error("Sign in with Google to share feedback with the course team.");
   if (!Number.isInteger(day) || day < 0 || day > 4) throw new Error("Choose a valid module.");
   const now = window.portalIndiaNow?.();
-  if (!now || now.minutes < 480 || now.minutes >= 1200) throw new Error("Feedback can be submitted daily from 8:00 AM to 8:00 PM IST.");
+  if (window.firebaseIsAdmin !== true && (!now || now.minutes < 480 || now.minutes >= 1200)) throw new Error("Feedback can be submitted daily from 8:00 AM to 8:00 PM IST.");
   const contentRating = Number(feedback?.contentRating), deliveryRating = Number(feedback?.deliveryRating);
   if (!Number.isInteger(contentRating) || contentRating < 1 || contentRating > 5 || !Number.isInteger(deliveryRating) || deliveryRating < 1 || deliveryRating > 5) throw new Error("Rate both content and delivery from 1 to 5 before saving.");
   const ref = window.firebaseDoc(db, "users", currentUser.uid, "feedback", `day-${day + 1}`);
@@ -1832,7 +1840,7 @@ window.firebaseSubmitExerciseSubmission = async submission => {
   if (!currentUser || !cloudReady) throw new Error("Sign in with Google to send work to the course team.");
   if (!submission || submission.day !== 3) throw new Error("Choose the Module 3 AI practice exercise.");
   const now = window.portalIndiaNow?.();
-  if (!now || now.minutes < 480 || now.minutes >= 1200) throw new Error("Submissions are open from 8:00 AM to 8:00 PM IST.");
+  if (window.firebaseIsAdmin !== true && (!now || now.minutes < 480 || now.minutes >= 1200)) throw new Error("Submissions are open from 8:00 AM to 8:00 PM IST.");
   const exerciseType = String(submission.exerciseType || "");
   if (!["notes", "image", "video", "project", "career-life"].includes(exerciseType)) throw new Error("Choose a valid exercise type.");
   const exerciseTitle = String(submission.exerciseTitle || "").trim().slice(0, 160);

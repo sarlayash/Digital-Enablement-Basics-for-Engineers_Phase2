@@ -236,9 +236,10 @@
   }
   function windowStatus(name) {
     if (PREVIEW) return {open:true,label:"Preview mode · time window bypassed"};
+    if (window.firebaseIsAdmin===true) return {open:true,label:"Administrator access · all modules available"};
     var m=window.portalIndiaNow?window.portalIndiaNow().minutes:(new Date().getHours()*60+new Date().getMinutes());
     var start=8*60,end=20*60;
-    if(m>=start&&m<end) return {open:true,label:window.firebaseIsAdmin===true?"Administrator access · all modules available":"Open now · closes at 8:00 PM IST"};
+    if(m>=start&&m<end) return {open:true,label:"Open now · closes at 8:00 PM IST"};
     return {open:false,label:"Available daily · 8:00 AM–8:00 PM IST"};
   }
   function phaseCard(day,name) {
@@ -429,7 +430,7 @@
     "</style>");
   document.body.insertAdjacentHTML("beforeend",'<div class="assess-overlay" id="assessmentModal" role="dialog" aria-modal="true"></div><div class="certificate-overlay" id="certificateModal" role="dialog" aria-modal="true"></div>');
 
-  function portalAllowed(day) { var preview=typeof PORTAL_PREVIEW!=="undefined"&&PORTAL_PREVIEW; var m=window.portalIndiaNow?window.portalIndiaNow().minutes:(new Date().getHours()*60+new Date().getMinutes()); return (preview||(m>=480&&m<1200))&&(typeof access!=="function"||access(day).status!=="locked"); } function assessmentWindowOpen(name) { return windowStatus(name).open; }
+  function portalAllowed(day) { var preview=typeof PORTAL_PREVIEW!=="undefined"&&PORTAL_PREVIEW; var admin=window.firebaseIsAdmin===true; var m=window.portalIndiaNow?window.portalIndiaNow().minutes:(new Date().getHours()*60+new Date().getMinutes()); return (preview||admin||(m>=480&&m<1200))&&(typeof access!=="function"||access(day).status!=="locked"); } function assessmentWindowOpen(name) { return windowStatus(name).open; }
   function startAttempt(day,name) {
     var s=phase(day,name), ids=shuffle(bank(day).map(function(_,i){return i;}));
     s.active={ids:ids,at:0,answers:{},hint:false,navigatorOpen:false,started:new Date().toISOString()};
