@@ -22,11 +22,15 @@
     var guestState = !owner && activeRaw ? readState(activeRaw) : null;
     var next = owner === uid ? readState(activeRaw) : ownRaw ? readState(ownRaw) : readState(activeRaw);
     if (!owner && guestState?.name && ownRaw && window.firebaseMergeLearnerProgress) {
-      try { next = window.firebaseMergeLearnerProgress(guestState, readState(ownRaw)); }
-      catch (error) { console.warn("Guest progress could not be merged; retaining the saved Google profile", error); }
+      try {
+        if (!guestState._firebaseLocalUpdatedAt) guestState._firebaseLocalUpdatedAt = Date.now();
+        next = window.firebaseMergeLearnerProgress(guestState, readState(ownRaw));
+      } catch (error) { console.warn("Guest progress could not be merged; retaining the saved Google profile", error); }
+    } else if (!owner && guestState?.name && !guestState._firebaseLocalUpdatedAt) {
+      next._firebaseLocalUpdatedAt = Date.now();
     }
     state = next;
-    state.name = state.profileName || state.profile?.fullName || user.displayName || user.email || state.name || "Learner";
+    state.name = state.profile?.fullName || state.profileName || state.name || user.displayName || user.email || "Learner";
     if (!state.start) state.start = Date.now();
     localStorage.setItem(ownerKey, uid);
     localStorage.setItem(ownKey, JSON.stringify(state));

@@ -362,12 +362,21 @@ async function hydrateProfileFromCloud(user) {
   if (!fields.some(field => String(data[field] || "").trim())) return;
   const state = activeLearnerState();
   if (!state) return;
+  const localProfile = state.profile || {};
+  const localAt = Number(state._firebaseLocalUpdatedAt) || 0;
+  const cloudAt = dateValue(data.updatedAt)?.getTime() || 0;
+  const preferLocal = localAt > cloudAt;
+  const pick = (localVal, cloudVal) => {
+    const l = String(localVal || "").trim();
+    const c = String(cloudVal || "").trim();
+    return preferLocal ? (l || c) : (c || l);
+  };
   state.profile = {
-    fullName: String(data.displayName || state.profile?.fullName || state.name || "").trim(),
-    linkedinUrl: String(data.linkedinUrl || "").trim(),
-    githubUrl: String(data.githubUrl || "").trim(),
-    domain: String(data.domain || "").trim(),
-    collegeName: String(data.collegeName || "").trim()
+    fullName: pick(localProfile.fullName || state.profileName || state.name, data.displayName),
+    linkedinUrl: pick(localProfile.linkedinUrl, data.linkedinUrl),
+    githubUrl: pick(localProfile.githubUrl, data.githubUrl),
+    domain: pick(localProfile.domain, data.domain),
+    collegeName: pick(localProfile.collegeName, data.collegeName)
   };
   if (state.profile.fullName) {
     state.profileName = state.profile.fullName;
@@ -527,10 +536,15 @@ function latestAttempt(state) {
 
 function makeSummary(user, state, login = false) {
   const profile = state?.profile || {};
-  const profileName = String(profile.fullName || state?.profileName || state?.name || user.displayName || user.email || "Learner").trim().slice(0, 120);
+  const profileName = (String(profile.fullName || state?.profileName || state?.name || user.displayName || user.email || "Learner").trim() || "Learner").slice(0, 120);
   const feedbackItems = Object.values(myFeedback);
   const attendanceItems = Object.values(myAttendance);
   const averageRating = field => feedbackItems.length ? Number((feedbackItems.reduce((sum, item) => sum + (Number(item[field]) || 0), 0) / feedbackItems.length).toFixed(2)) : 0;
+  const clampRating = value => {
+    const num = Number(value);
+    return Number.isFinite(num) ? Math.min(5, Math.max(0, num)) : 0;
+  };
+  const intMin = (value, min = 0) => Math.max(min, Math.floor(Number(value) || 0));
   const days = Array.from({ length: 5 }, (_, day) => day);
   const completedDays = Object.entries(state?.dayAwards || {}).filter(([, completed]) => !!completed).map(([day]) => Number(day)).filter(day => Number.isInteger(day) && day >= 0 && day < 5);
   let sectionsCompleted = 0;
@@ -559,14 +573,13 @@ function makeSummary(user, state, login = false) {
   const legacyDays = state?._legacyDayRecords || {};
   const restoredCompletedDays = Object.entries(legacyDays).filter(([, record]) => !!record?.dayComplete).map(([day]) => Number(day) - 1);
   const mergedCompletedDays = Array.from(new Set(completedDays.concat((legacy.completedDays || []).map(Number), restoredCompletedDays))).filter(day => Number.isInteger(day) && day >= 0 && day < 5).sort((a, b) => a - b);
-  sectionsCompleted = Math.min(40, Math.max(sectionsCompleted, Math.floor(Number(legacy.sectionsCompleted) || 0)));
-  assessmentAttempts = Math.max(assessmentAttempts, Number(legacy.assessmentAttempts) || 0);
-  assessmentPasses = Math.max(assessmentPasses, Number(legacy.assessmentPasses) || 0);
-  mockTestsPassed = Math.max(mockTestsPassed, Number(legacy.mockTestsPassed) || 0);
+  sectionsCompleted = Math.min(40, Math.max(sectionsCompleted, intMin(legacy.sectionsCompleted)));
+  assessmentAttempts = Math.max(assessmentAttempts, intMin(legacy.assessmentAttempts));
+  assessmentPasses = Math.max(assessmentPasses, intMin(legacy.assessmentPasses));
+  mockTestsPassed = Math.max(mockTestsPassed, intMin(legacy.mockTestsPassed));
   const attempt = latestAttempt(state);
   const legacyAttemptDate = dateValue(legacy.lastAttemptAt);
   const lastAttemptDate = attempt?.date || legacyAttemptDate;
-  const now = new Date();
   const result = {
     uid: user.uid,
     displayName: profileName,
@@ -576,23 +589,23 @@ function makeSummary(user, state, login = false) {
     githubUrl: String(profile.githubUrl || "").trim().slice(0, 300),
     domain: String(profile.domain || "").trim().slice(0, 120),
     collegeName: String(profile.collegeName || "").trim().slice(0, 180),
-    feedbackCount: Math.max(feedbackItems.length, Number(legacy.feedbackCount) || 0),
-    attendanceCount: Math.max(attendanceItems.length, Number(legacy.attendanceCount) || 0),
-    averageContentRating: myFeedbackServerReady && feedbackItems.length ? averageRating("contentRating") : Number(legacy.averageContentRating) || 0,
-    averageDeliveryRating: myFeedbackServerReady && feedbackItems.length ? averageRating("deliveryRating") : Number(legacy.averageDeliveryRating) || 0,
+    feedbackCount: Math.min(5, Math.max(feedbackItems.length, intMin(legacy.feedbackCount))),
+    attendanceCount: Math.max(attendanceItems.length, intMin(legacy.attendanceCount)),
+    averageContentRating: clampRating(myFeedbackServerReady && feedbackItems.length ? averageRating("contentRating") : legacy.averageContentRating),
+    averageDeliveryRating: clampRating(myFeedbackServerReady && feedbackItems.length ? averageRating("deliveryRating") : legacy.averageDeliveryRating),
     lastActivityAt: window.firebaseServerTimestamp(),
     lastAttemptAt: lastAttemptDate ? window.firebaseTimestampFromDate(lastAttemptDate) : null,
-    lastAttemptLabel: attempt?.label || legacy.lastAttemptLabel || "No assessment attempts yet",
-    xp: Math.max(0, Math.floor(Number(state?.xp) || 0), Number(legacy.xp) || 0),
+    lastAttemptLabel: String(attempt?.label || legacy.lastAttemptLabel || "No assessment attempts yet").slice(0, 200),
+    xp: Math.max(0, intMin(state?.xp), intMin(legacy.xp)),
     completedDays: mergedCompletedDays,
     badges: Array.from(new Set((state?.dayBadges || []).concat(legacy.badges || []).map(Number))).filter(day => Number.isInteger(day) && day >= 0 && day < 5),
-    sectionsCompleted: Math.min(40, sectionsCompleted),
+    sectionsCompleted: Math.min(40, Math.max(0, sectionsCompleted)),
     sectionsTotal: 40,
     assessmentPasses,
     assessmentAttempts,
     mockTestsPassed,
-    notesCount: Math.max(Object.values(state?.notes || {}).filter(note => String(note || "").trim()).length, Number(legacy.notesCount) || 0),
-    assignmentCount: Math.max(Object.values(state?.answers || {}).filter(answer => String(answer || "").trim()).length, Number(legacy.assignmentCount) || 0),
+    notesCount: Math.max(Object.values(state?.notes || {}).filter(note => String(note || "").trim()).length, intMin(legacy.notesCount)),
+    assignmentCount: Math.max(Object.values(state?.answers || {}).filter(answer => String(answer || "").trim()).length, intMin(legacy.assignmentCount)),
     updatedAt: window.firebaseServerTimestamp()
   };
   if (login) result.lastLoginAt = window.firebaseServerTimestamp();
@@ -602,24 +615,25 @@ function makeSummary(user, state, login = false) {
 }
 
 function makeDaySummary(state, day) {
+  const intBound = (value, max = Number.MAX_SAFE_INTEGER) => Math.min(max, Math.max(0, Math.floor(Number(value) || 0)));
   const phases=state?.assessments?.[day]||{},section=state?.dailySections?.[day]||{},pre=phases.pre||{},post=phases.post||{},mock=state?.mockTests?.[day]||{},final=day===4?(state?.finalAssessment||{}):{},wheelQuestions=Math.min(25,(state?.wheel?.[day]?.seen||[]).length),feedback=myFeedback["day-"+(day+1)],feedbackComplete=!!feedback&&Number(feedback.contentRating)>=1&&Number(feedback.contentRating)<=5&&Number(feedback.deliveryRating)>=1&&Number(feedback.deliveryRating)<=5;
   const legacy=state?._legacyDayRecords?.[day+1]||{};
-  const completedSections=Math.min(8,Math.max(["topics","simulator","notes","placement","assignment"].filter(key=>!!section[key]).length+(pre.passed?1:0)+(post.passed?1:0)+(feedbackComplete?1:0),Math.floor(Number(legacy.completedSections)||0)));
-  const best=item=>(item?.attempts||[]).reduce((score,attempt)=>Math.max(score,Number(attempt.score)||0),0);
-  const scores=item=>(item?.attempts||[]).map(x=>({score:Number(x.score)||0,passed:!!x.passed,at:x.at||null,answered:Number(x.answered)||0}));
+  const completedSections=intBound(Math.max(["topics","simulator","notes","placement","assignment"].filter(key=>!!section[key]).length+(pre.passed?1:0)+(post.passed?1:0)+(feedbackComplete?1:0),Math.floor(Number(legacy.completedSections)||0)),8);
+  const best=item=>(item?.attempts||[]).reduce((score,attempt)=>Math.max(score,intBound(attempt.score)),0);
+  const scores=item=>(item?.attempts||[]).map(x=>({score:intBound(x.score),passed:!!x.passed,at:x.at||null,answered:intBound(x.answered)}));
   const mergeScores=(current,old)=>mergeLearnerProgress({values:current},{values:Array.isArray(old)?old:[]}).values||[];
   const preScores=mergeScores(scores(pre),legacy.preScores),postScores=mergeScores(scores(post),legacy.postScores),mockScores=mergeScores(scores(mock),legacy.mockScores),finalScores=mergeScores(scores(final),legacy.finalScores);
   return {
     day:day+1,completedSections,sectionsTotal:8,
-    preAttempts:Math.max((pre.attempts||[]).length+(pre.active?1:0),Number(legacy.preAttempts)||0),
-    prePassed:!!pre.passed||!!legacy.prePassed,preBest:Math.max(best(pre),Number(legacy.preBest)||0),preScores,
-    postAttempts:Math.max((post.attempts||[]).length+(post.active?1:0),Number(legacy.postAttempts)||0),
-    postPassed:!!post.passed||!!legacy.postPassed,postBest:Math.max(best(post),Number(legacy.postBest)||0),postScores,
-    mockAttempts:Math.max((mock.attempts||[]).length+(mock.active?1:0),Number(legacy.mockAttempts)||0),
-    mockPassed:(mock.attempts||[]).some(x=>!!x.passed)||!!legacy.mockPassed,mockBest:Math.max(best(mock),Number(legacy.mockBest)||0),mockScores,
-    finalAttempts:Math.max((final.attempts||[]).length+(final.active?1:0),Number(legacy.finalAttempts)||0),
-    finalPassed:!!final.passed||!!legacy.finalPassed,finalBest:Math.max(best(final),Number(legacy.finalBest)||0),finalScores,
-    wheelQuestions:Math.max(wheelQuestions,Number(legacy.wheelQuestions)||0),
+    preAttempts:intBound(Math.max((pre.attempts||[]).length+(pre.active?1:0),intBound(legacy.preAttempts))),
+    prePassed:!!pre.passed||!!legacy.prePassed,preBest:intBound(Math.max(best(pre),intBound(legacy.preBest)),50),preScores,
+    postAttempts:intBound(Math.max((post.attempts||[]).length+(post.active?1:0),intBound(legacy.postAttempts))),
+    postPassed:!!post.passed||!!legacy.postPassed,postBest:intBound(Math.max(best(post),intBound(legacy.postBest)),50),postScores,
+    mockAttempts:intBound(Math.max((mock.attempts||[]).length+(mock.active?1:0),intBound(legacy.mockAttempts))),
+    mockPassed:(mock.attempts||[]).some(x=>!!x.passed)||!!legacy.mockPassed,mockBest:intBound(Math.max(best(mock),intBound(legacy.mockBest)),10),mockScores,
+    finalAttempts:intBound(Math.max((final.attempts||[]).length+(final.active?1:0),intBound(legacy.finalAttempts))),
+    finalPassed:!!final.passed||!!legacy.finalPassed,finalBest:intBound(Math.max(best(final),intBound(legacy.finalBest)),25),finalScores,
+    wheelQuestions:intBound(Math.max(wheelQuestions,intBound(legacy.wheelQuestions)),25),
     notesSaved:!!String(state?.notes?.[day]||"").trim()||!!legacy.notesSaved,
     assignmentSubmitted:!!String(state?.answers?.[day]||"").trim()||!!legacy.assignmentSubmitted,
     badgeEarned:(state?.dayBadges||[]).includes(day)||!!legacy.badgeEarned,
@@ -628,7 +642,11 @@ function makeDaySummary(state, day) {
 }
 
 function makePublicLeaderboardEntry(user, state) {
-  const displayName = String(state?.profile?.fullName || state?.profileName || state?.name || user.displayName || "Learner").trim().slice(0, 48);
+  let displayName = String(state?.profile?.fullName || state?.profileName || state?.name || user.displayName || user.email?.split("@")[0] || "Learner").trim().slice(0, 48);
+  if (displayName.length < 2) {
+    displayName = String(user.displayName || user.email?.split("@")[0] || "Learner").trim().slice(0, 48);
+  }
+  if (displayName.length < 2) displayName = "Learner";
   const dailyXp = Array.from({ length: 5 }, (_, day) => {
     const phases = state?.assessments?.[day] || {};
     const pre = phases.pre || {}, post = phases.post || {};
@@ -675,14 +693,22 @@ function startPublicLeaderboard() {
     }, error => {
       console.warn("Public daily leaderboard is unavailable", error);
       const status = document.getElementById("dailyLeaderboardStatus");
+      const root = document.getElementById("dailyLeaderboardRows");
       if (status) status.textContent = "Leaderboard is waiting for the Firebase read rule to be published.";
+      if (root && root.querySelector(".daily-leaderboard-empty")?.textContent?.includes("Loading")) {
+        root.innerHTML = '<li class="daily-leaderboard-empty">Daily scores could not be loaded right now.</li>';
+      }
     }));
   }
   leaderboardUnsubscribe = subscriptions;
-  document.getElementById("dailyLeaderboardTabs")?.addEventListener("click", event => {
-    const button = event.target.closest("[data-leaderboard-day]");
-    if (button) renderDailyLeaderboard(Number(button.dataset.leaderboardDay));
-  });
+  const tabs = document.getElementById("dailyLeaderboardTabs");
+  if (tabs && !tabs.dataset.bound) {
+    tabs.dataset.bound = "1";
+    tabs.addEventListener("click", event => {
+      const button = event.target.closest("[data-leaderboard-day]");
+      if (button) renderDailyLeaderboard(Number(button.dataset.leaderboardDay));
+    });
+  }
 }
 function learnerProgressFingerprint(value) {
   const normalize = item => {
@@ -732,6 +758,12 @@ function mergeLearnerProgress(localState, cloudState) {
       return Math.max(left, right);
     }
     if (typeof left === "boolean" && typeof right === "boolean") return left || right;
+    if (typeof left === "string" && typeof right === "string") {
+      const selected = preferLocal ? left : right;
+      const other = preferLocal ? right : left;
+      if (!selected.trim() && other.trim()) return other;
+      return selected;
+    }
     if (left === null || right === null) {
       const selected = preferLocal ? left : right;
       const fallback = preferLocal ? right : left;
@@ -751,7 +783,15 @@ function applyLearnerProgress(progress) {
   Object.assign(active, JSON.parse(JSON.stringify(progress)));
   const wasHydrating = window.firebaseProgressHydrating;
   window.firebaseProgressHydrating = true;
-  try { window.save?.(); }
+  try {
+    window.save?.();
+    if (currentUser) {
+      loadGeneratedNotifications(currentUser);
+      updateNotificationBadge();
+      if (!document.getElementById("firebaseNotificationsPanel")?.hidden) renderNotificationsPanel();
+      if (!document.getElementById("firebaseProfilePanel")?.hidden) renderProfilePanel();
+    }
+  }
   finally { window.firebaseProgressHydrating = wasHydrating; }
   try { latestState = JSON.parse(JSON.stringify(active)); }
   catch { latestState = active; }
@@ -838,7 +878,8 @@ async function hydrateProgressFromCloud(user) {
     const storedState = progressSnapshot.exists() && progressSnapshot.data()?.state ? progressSnapshot.data().state : {};
     const cloud = mergeLearnerProgress(legacy, storedState);
     const local = window.getLearnerStateForFirebase?.() || {};
-    const merged = mergeLearnerProgress(local, cloud);
+    const localHasEdits = Number(local._firebaseLocalUpdatedAt) > 0;
+    const merged = !localHasEdits && Object.keys(cloud).length ? mergeLearnerProgress(cloud, local) : mergeLearnerProgress(local, cloud);
     if (learnerProgressFingerprint(local) !== learnerProgressFingerprint(merged)) applyLearnerProgress(merged);
     else {
       const active = window.getLearnerStateForFirebase?.();
@@ -850,10 +891,13 @@ async function hydrateProgressFromCloud(user) {
   }
 }
 async function syncNow(login = false) {
-  if (!currentUser || !latestState) return false;
+  if (!currentUser || !latestState || !cloudReady || !db) return false;
   const user = currentUser;
-  const snapshot = latestState;
   const run = syncInFlight.catch(() => false).then(async () => {
+    if (currentUser?.uid !== user.uid || !db) return false;
+    const rawSnapshot = latestState || window.getLearnerStateForFirebase?.();
+    if (!rawSnapshot) return false;
+    const snapshot = JSON.parse(JSON.stringify(rawSnapshot));
     const progressRef = window.firebaseDoc(db, "users", user.uid, "progress", "current");
     const userDoc = window.firebaseDoc(db, "users", user.uid);
     const pendingFingerprints = new Map();
@@ -861,9 +905,9 @@ async function syncNow(login = false) {
     await window.firebaseRunTransaction(db, async transaction => {
       const storedProgress = await transaction.get(progressRef);
       const cloudState = storedProgress.exists() ? storedProgress.data()?.state || {} : {};
-      mergedSnapshot = mergeLearnerProgress(snapshot, cloudState);
+      mergedSnapshot = JSON.parse(JSON.stringify(mergeLearnerProgress(snapshot, cloudState) || {}));
       const progressChanged = !storedProgress.exists() || learnerProgressFingerprint(cloudState) !== learnerProgressFingerprint(mergedSnapshot);
-      if (progressChanged) transaction.set(progressRef, { state: mergedSnapshot, version: 1, updatedAt: window.firebaseServerTimestamp() }, { merge: true });
+      if (progressChanged) transaction.set(progressRef, { state: mergedSnapshot, version: 1, updatedAt: window.firebaseServerTimestamp() });
       const summary = makeSummary(user, mergedSnapshot, login);
       transaction.set(userDoc, summary, { merge: true });
       for (let day = 0; day < 5; day++) {
@@ -872,7 +916,7 @@ async function syncNow(login = false) {
         const fingerprint = JSON.stringify(daily);
         if (login || syncedDayFingerprints.get(key) !== fingerprint) {
           const dayDoc = window.firebaseDoc(db, "users", user.uid, "days", `day-${day + 1}`);
-          transaction.set(dayDoc, { uid: user.uid, ...daily, updatedAt: window.firebaseServerTimestamp() }, { merge: true });
+          transaction.set(dayDoc, { uid: user.uid, ...daily, updatedAt: window.firebaseServerTimestamp() });
           pendingFingerprints.set(key, fingerprint);
         }
       }
@@ -890,7 +934,7 @@ async function syncNow(login = false) {
           const board = makePublicLeaderboardEntry(user, mergedSnapshot);
           await Promise.all(board.dailyXp.map((xp, day) => {
             const boardRef = window.firebaseDoc(db, "publicLeaderboardDays", `day-${day + 1}`, "learners", user.uid);
-            return window.firebaseSetDoc(boardRef, { displayName: board.displayName, xp }, { merge: true });
+            return window.firebaseSetDoc(boardRef, { displayName: board.displayName, xp });
           }));
         }
       } catch (leaderboardError) {
@@ -1704,9 +1748,11 @@ window.firebaseSubmitDailyFeedback = async (day, feedback) => {
   const contentRating = Number(feedback?.contentRating), deliveryRating = Number(feedback?.deliveryRating);
   if (!Number.isInteger(contentRating) || contentRating < 1 || contentRating > 5 || !Number.isInteger(deliveryRating) || deliveryRating < 1 || deliveryRating > 5) throw new Error("Rate both content and delivery from 1 to 5 before saving.");
   const ref = window.firebaseDoc(db, "users", currentUser.uid, "feedback", `day-${day + 1}`);
+  let learnerName = String(activeLearnerState()?.profile?.fullName || currentUser.displayName || currentUser.email || "Learner").trim().slice(0, 120);
+  if (!learnerName) learnerName = "Learner";
   const savedFeedback = {
     uid: currentUser.uid,
-    learnerName: String(currentUser.displayName || currentUser.email || "Learner").slice(0, 120),
+    learnerName,
     email: String(currentUser.email || "").slice(0, 254),
     day: day + 1,
     contentRating,
@@ -1716,8 +1762,10 @@ window.firebaseSubmitDailyFeedback = async (day, feedback) => {
     updatedAt: window.firebaseServerTimestamp()
   };
   await window.firebaseSetDoc(ref, savedFeedback, { merge: true });
+  myFeedbackServerReady = true;
   myFeedback[ref.id] = { ...savedFeedback, submittedAt: new Date(), updatedAt: new Date() };
   window.refreshDailyFeedback?.(day);
+  if (latestState) queueProgress(latestState);
 };
 window.firebasePunchAttendance = async (day, action) => {
   if (!currentUser || !cloudReady) throw new Error("Sign in with Google to record attendance for the course team.");
@@ -1728,7 +1776,7 @@ window.firebasePunchAttendance = async (day, action) => {
   const recordId = "day-" + (day + 1) + "-" + sessionDate;
   if (attendancePunchInFlight.has(recordId)) throw new Error("Your attendance update is saving. Please wait for confirmation.");
   const ref = window.firebaseDoc(db, "users", currentUser.uid, "attendance", recordId);
-  const learnerName = String(currentUser.displayName || currentUser.email || "Learner").slice(0, 120);
+  const learnerName = (String(activeLearnerState()?.profile?.fullName || currentUser.displayName || currentUser.email || "Learner").trim() || "Learner").slice(0, 120);
   const email = String(currentUser.email || "").slice(0, 254);
   let optimisticRecord = null;
   attendancePunchInFlight.add(recordId);
@@ -1769,7 +1817,7 @@ function startLearnerProgressListener(user) {
   myProgressUnsubscribe?.();
   const progressRef = window.firebaseDoc(db, "users", user.uid, "progress", "current");
   myProgressUnsubscribe = window.firebaseOnSnapshot(progressRef, snapshot => {
-    if (!snapshot.exists()) return;
+    if (!snapshot.exists() || snapshot.metadata.hasPendingWrites) return;
     const cloudState = snapshot.data()?.state;
     if (!cloudState) return;
     const localState = window.getLearnerStateForFirebase?.() || {};
@@ -1850,7 +1898,8 @@ window.firebaseSubmitExerciseSubmission = async submission => {
   if (!/^https:\/\//i.test(documentUrl)) throw new Error("Paste a secure https:// document or Drive link.");
   const collection = window.firebaseCollection(db, "users", currentUser.uid, "submissions");
   const ref = window.firebaseDoc(collection);
-  const name = String(currentUser.displayName || currentUser.email || "Learner").slice(0, 120);
+  let name = String(activeLearnerState()?.profile?.fullName || currentUser.displayName || currentUser.email || "Learner").trim().slice(0, 120);
+  if (name.length < 2) name = "Learner";
   await window.firebaseSetDoc(ref, {
     uid: currentUser.uid,
     learnerName: name,
@@ -1935,6 +1984,12 @@ try {
   }).catch(error => {
     console.error("Firebase course data SDK could not initialize", error);
     window.firebaseSetCloudStatus("Google sign-in is available, but Firebase course sync could not connect: " + readableError(error), true);
+    const lbStatus = document.getElementById("dailyLeaderboardStatus");
+    const lbRows = document.getElementById("dailyLeaderboardRows");
+    if (lbStatus) lbStatus.textContent = "Leaderboard could not connect right now. Refresh when online.";
+    if (lbRows && lbRows.querySelector(".daily-leaderboard-empty")?.textContent?.includes("Loading")) {
+      lbRows.innerHTML = '<li class="daily-leaderboard-empty">Daily scores are temporarily unavailable offline.</li>';
+    }
     const adminPanel = document.getElementById("firebaseAdminDashboard");
     if (window.firebaseIsAdmin && adminPanel && !adminPanel.hidden) {
       adminPanel.innerHTML = '<section class="panel"><h2>Admin data is unavailable</h2><p>' + escapeHTML(readableError(error)) + '</p></section>';
@@ -1972,7 +2027,37 @@ try {
       if (button) button.disabled = !auth;
     }
   };
-  window.firebaseSignOut = () => authSdk.signOut(auth).catch(error => loginMessage(readableError(error), true));
+  window.firebaseSignOut = async (options = {}) => {
+    if (!options?.skipSync && currentUser && cloudReady && latestState) {
+      clearTimeout(syncTimer);
+      syncTimer = 0;
+      clearTimeout(syncRetryTimer);
+      syncRetryTimer = 0;
+      try {
+        await Promise.race([syncNow(false), new Promise(resolve => setTimeout(resolve, 4000))]);
+      } catch (_) {}
+    }
+    return authSdk.signOut(auth).catch(error => loginMessage(readableError(error), true));
+  };
+  const flushPendingSync = () => {
+    if (!currentUser || !cloudReady || !latestState) return;
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+      syncTimer = 0;
+      syncNow(false);
+    }
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushPendingSync();
+  });
+  window.addEventListener("pagehide", flushPendingSync);
+  window.addEventListener("online", () => {
+    if (!currentUser || !cloudReady || !latestState) return;
+    clearTimeout(syncRetryTimer);
+    syncRetryTimer = 0;
+    syncRetryDelay = 1000;
+    syncNow(false);
+  });
   const resetIdleLogoutTimer = () => {
     clearTimeout(idleLogoutTimer);
     if (!currentUser) return;
@@ -2014,6 +2099,8 @@ try {
       syncTimer = 0;
       syncRetryTimer = 0;
       syncRetryDelay = 1000;
+      syncedDayFingerprints.clear();
+      latestState = null;
       myFeedbackServerReady = false;
       myAttendanceServerReady = false;
       myFeedbackUnsubscribe?.();
