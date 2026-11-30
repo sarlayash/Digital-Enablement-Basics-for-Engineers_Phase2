@@ -122,6 +122,10 @@ body.pbi-workspace .pbi-brand-text {
   color: #FFFFFF;
 }
 
+body.pbi-workspace .pbi-brand-text br {
+  display: none;
+}
+
 body.pbi-workspace .pbi-brand-text small {
   font: 500 9px 'DM Mono', monospace;
   letter-spacing: 0.08em;
