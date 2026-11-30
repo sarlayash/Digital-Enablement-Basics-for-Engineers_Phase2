@@ -1,0 +1,6 @@
+{
+  "name": "Digital Enablement Basics for Engineers",
+  "description": "Power BI-styled five-module Digital Enablement engineering learning dashboard with notes, simulators, assessments, Firebase sync, and QR certificates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

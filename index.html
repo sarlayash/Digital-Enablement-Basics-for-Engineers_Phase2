@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#1B1F2A" />
+  <meta name="description" content="Power BI-styled five-module Digital Enablement engineering learning dashboard with notes, simulators, assessments, Firebase sync, and QR certificates." />
+  <meta property="og:title" content="Digital Enablement Basics for Engineers" />
+  <meta property="og:description" content="Power BI-styled five-module Digital Enablement engineering learning dashboard with notes, simulators, assessments, Firebase sync, and QR certificates." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Engineer Field Guide" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/premium-app-logo.svg" />
+  <link rel="apple-touch-icon" href="./assets/pwa-icon-192.png" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://accounts.google.com" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js" crossorigin />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js" crossorigin />
+  <link rel="modulepreload" href="./assets/firebase-portal.js?v=account-link-notifications-20261130" />
+  <title>Digital Enablement Basics for Engineers</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+    :root{--ink:#121a30;--muted:#6f7890;--paper:#f5f6f8;--white:#fff;--line:#e8eaf0;--blue:#3159e8;--pale:#eaf0ff;--mint:#d8f7e9;--orange:#ffb871;--navy:#101a35;--shadow:0 18px 48px #17234a12}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif}
+    button,input,textarea{font:inherit}
+    button{cursor:pointer}
+    .mono{font-family:'DM Mono',monospace}
+    .shell{min-height:100vh;display:grid;grid-template-columns:250px 1fr}
+    .side{position:sticky;top:0;height:100vh;background:var(--navy);color:white;padding:28px 20px;display:flex;flex-direction:column}
+    .brand{font:800 15px Manrope,sans-serif;letter-spacing:-.4px;display:flex;gap:11px;align-items:center}
+    .brandmark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;overflow:hidden}
+    .brandmark img{width:100%;height:100%;object-fit:contain;display:block}
+    .eyebrow{font:11px 'DM Mono',monospace;letter-spacing:1.8px;text-transform:uppercase;color:#91a1c7}
+    .side .eyebrow{margin:48px 10px 12px}
+    .nav{display:grid;gap:5px}
+    .nav button{border:0;background:transparent;color:#b1bad0;text-align:left;padding:12px 13px;border-radius:11px;font-weight:600}
+    .nav button:hover,.nav button.active{background:#ffffff12;color:white}
+    .nav button.active:before{content:'●';color:#8ea5ff;margin-right:11px;font-size:10px}
+    .progressbox{margin-top:auto;border:1px solid #ffffff21;background:#ffffff08;border-radius:16px;padding:16px}
+    .progressbox strong{font:700 23px Manrope}
+    .progressbox p{color:#a8b2ca;font-size:12px;margin:4px 0 13px}
+    .bar{height:6px;background:#ffffff25;border-radius:99px;overflow:hidden}
+    .bar i{display:block;height:100%;background:#91a8ff;border-radius:99px;transition:width .3s}
+    .main{min-width:0}
+    .top{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 44px;background:#f9fafb}
+    .crumb{font-size:13px;color:var(--muted)}
+    .profile{display:flex;gap:11px;align-items:center}
+    .avatar{width:36px;height:36px;background:#f6ddc6;color:#925a37;border-radius:50%;display:grid;place-items:center;font-weight:800}
+    .profile small{display:block;color:var(--muted);font-size:11px}
+    .content{max-width:1220px;padding:40px 44px 70px;margin:auto}
+    .welcome{border-radius:24px;background:var(--navy);color:white;padding:34px 38px;position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;box-shadow:var(--shadow)}
+    .welcome h1{font:800 clamp(28px,3.2vw,42px)/1.12 Manrope;margin:12px 0}
+    .welcome p{color:#bdc5d9;margin:0;max-width:600px;line-height:1.6}
+    .portal-clock{display:inline-block;font:600 12px/1.5 "DM Mono",monospace;color:#d9e2ff;background:#ffffff12;border:1px solid #ffffff24;border-radius:999px;padding:7px 11px;margin-bottom:12px}
+    .page-impressions{max-width:1220px;margin:8px auto 22px;padding:12px 20px;display:flex;justify-content:center;align-items:center;gap:8px;color:#6f7890;font-size:12px}
+    .page-impressions strong{color:#121a30;font:700 13px "DM Mono",monospace}
+    .page-impressions small{font-size:10px}
+    .welcome .tag{font:11px 'DM Mono';letter-spacing:1.4px;color:#adbcff;text-transform:uppercase}
+    .welcome .journey{position:relative;z-index:1;border:1px solid #ffffff35;background:#ffffff11;color:#fff;border-radius:12px;padding:13px 17px;font-weight:700}
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 38px}
+    .metric{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+    .metric label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+    .metric strong{display:block;font:800 27px Manrope;margin:8px 0 2px}
+    .metric small{color:var(--muted);font-size:12px}
+    .sectionhead{display:flex;align-items:end;justify-content:space-between;margin:0 0 17px}
+    .sectionhead h2{font:800 23px Manrope;margin:0}
+    .sectionhead p{color:var(--muted);font-size:13px;margin:5px 0 0}
+    .days{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}
+    .daycard{background:#fff;border:1px solid var(--line);border-radius:17px;padding:16px 15px 15px;cursor:pointer;transition:.18s;min-height:189px;position:relative;overflow:hidden}
+    .daycard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+    .daycard.selected{border-color:var(--blue)}
+    .daytop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .daynum{font:11px 'DM Mono';color:var(--muted)}
+    .status{font:700 10px 'DM Mono';padding:4px 8px;border-radius:99px;background:#eef1f7;color:#5a657c}
+    .status.open{background:var(--mint);color:#126e45}
+    .status.done{background:var(--pale);color:var(--blue)}
+    .daycard h3{font:700 17px Manrope;margin:20px 0 8px;line-height:1.25}
+    .daycard p{color:var(--muted);font-size:12px;line-height:1.5;margin:0}
+    .dayfoot{position:absolute;bottom:14px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
+    .dashboardgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-top:26px}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+    .panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .panelhead h3{font:700 16px Manrope;margin:0}
+    .linkbtn{border:0;background:transparent;color:var(--blue);font-weight:700;font-size:12px}
+    .assignment{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+    .assignment:first-child{border-top:0}
+    .check{width:20px;height:20px;border-radius:6px;border:2px solid #cbd2e1;display:grid;place-items:center;flex:none;font-size:11px}
+    .check.checked{background:var(--blue);border-color:var(--blue);color:white}
+    .assignment strong{display:block;font-size:13px}
+    .assignment small{color:var(--muted);font-size:11px}
+    .xp{margin-left:auto;font:11px 'DM Mono';color:#8f6d24;background:#fff4d8;padding:4px 8px;border-radius:7px}
+    .badgegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+    .badge{border:1px dashed #d6dce8;border-radius:14px;padding:12px 8px;text-align:center}
+    .badge.earned{border-style:solid;border-color:#d8c48d;background:#fffcf2}
+    .badgeicon{width:38px;height:38px;border-radius:12px;background:#eef1f7;margin:auto;display:grid;place-items:center;font-size:17px;filter:grayscale(1);opacity:.45}
+    .badge.earned .badgeicon{filter:none;opacity:1;background:#fff2dc}
+    .badge span{font-size:10px;color:var(--muted);display:block;margin-top:6px}
+    .dayview{display:none}
+    .dayview.show{display:block}
+    .overview.hide{display:none}
+    .dayart{width:100%;height:245px;object-fit:cover;object-position:center;border-radius:15px;margin-bottom:18px;display:block}
+    .extras{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;margin:0 0 19px}
+    .extras .panel{align-self:start}
+    .simrow{display:flex;gap:9px;margin-top:14px}
+    .simrow select{flex:1;min-width:0;padding:11px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#fff}
+    .simfeedback{font-size:12px;line-height:1.55;margin:12px 0 0;padding:10px;border-radius:9px;display:none}
+    .simfeedback.show{display:block}
+    .simfeedback.good{background:#e5f7ed;color:#216b49}
+    .simfeedback.try{background:#fff2df;color:#79531b}
+    .tipitem{padding:10px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.5;color:#59637a}
+    .tipitem b{color:#27334e}
+    .faq details{border-top:1px solid var(--line);padding:12px 0}
+    .faq summary{font-size:12px;font-weight:700;cursor:pointer}
+    .faq details p{font-size:12px;color:var(--muted);line-height:1.55;margin:8px 0 0}
+    .dayhero{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 28px;margin:26px 0 19px}
+    .dayhero h2{font:800 27px Manrope;margin:8px 0}
+    .dayhero p{color:var(--muted);line-height:1.6;margin:0}
+    .daybody{display:grid;grid-template-columns:1.5fr .9fr;gap:18px}
+    .topic{padding:16px 0;border-top:1px solid var(--line);display:flex;gap:12px}
+    .topicnum{font:11px 'DM Mono';color:var(--blue);padding-top:3px}
+    .topic strong{font-size:13px}
+    .topic p{color:var(--muted);font-size:12px;line-height:1.55;margin:5px 0 0}
+    .field{display:grid;gap:7px;margin:13px 0}
+    .field label{font-size:11px;font-weight:700;color:#4e5870;text-transform:uppercase;letter-spacing:.6px}
+    .field textarea{width:100%;min-height:120px;padding:12px;border:1px solid var(--line);border-radius:11px;resize:vertical;outline:none}
+    .field textarea:focus,.field input:focus{border-color:#7c95ff}
+    .action{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 15px;font-weight:700;font-size:12px}
+    .secondary{background:#eef1f8;color:#33405d}
+    .action:disabled{opacity:.4;cursor:not-allowed}
+    .toast{position:fixed;bottom:22px;right:22px;background:#14203c;color:white;padding:13px 18px;border-radius:12px;box-shadow:var(--shadow);display:none;z-index:8;font-size:13px}
+    .login{position:fixed;inset:0;background:#101a35ed;display:none;place-items:center;z-index:10;padding:20px}
+    .login.show{display:grid}
+    .loginbox{background:white;width:min(440px,100%);border-radius:22px;padding:30px}
+    .loginbox h2{font:800 26px Manrope;margin:12px 0}
+    .loginbox p{color:var(--muted);font-size:13px;line-height:1.6}
+    .loginbox input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;margin:12px 0 14px}
+    .cert{display:none;background:#fffdf6;border:7px double #cfaa56;padding:30px;text-align:center;color:#202c48}
+    .cert h2{font:800 28px Manrope}
+    .cert strong{font:700 22px Manrope}
+    .cert .seal{font-size:38px}
+    .foot{text-align:center;color:#939bad;font-size:11px;margin-top:35px;line-height:1.8}
+    .welcome{background-image:linear-gradient(90deg,rgba(16,26,53,.96) 0%,rgba(16,26,53,.83) 43%,rgba(16,26,53,.24) 100%),url('assets/landing-banner.png');background-size:cover;background-position:center}
+    .founder-note{font:11px 'DM Mono',monospace;letter-spacing:.6px;color:#d6def4;margin-top:14px!important}
+    .founder-note b{color:#fff;font-weight:500}
+    .welcome>div,.welcome>.journey{z-index:1}
+    .institution-banner{margin:0 0 20px;overflow:hidden;border-radius:20px;box-shadow:var(--shadow)}
+    .institution-banner img{display:block;width:100%;height:auto}
+    .welcome-actions{display:grid;gap:9px;max-width:255px;position:relative;z-index:1}
+    .welcome-actions .journey{width:100%}
+    .reminder-button{border:1px solid #ffffff45;background:#ffffff;color:#142241;border-radius:10px;padding:11px 14px;font-size:12px;font-weight:700}
+    .reminder-button:hover{background:#eef3ff}
+    .reminder-button:disabled{opacity:.65;cursor:not-allowed}
+    .reminder-status{font-size:10px!important;line-height:1.45!important;color:#d6def4!important;margin:0!important}
+    .certificate-banner{display:block;width:100%;max-width:100%;height:auto;margin:0 auto 20px;border-radius:2px;object-fit:contain;box-sizing:border-box}
+    .dayview.show .cert{display:block}
+    .daily-leaderboard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:-16px 0 34px;box-shadow:0 10px 28px #17234a08}
+    .daily-leaderboard-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+    .daily-leaderboard-head h2{font:800 19px Manrope;margin:0;color:#1d2b49}
+    .daily-leaderboard-head p{font-size:11px;color:var(--muted);margin:5px 0 0;line-height:1.5}
+    .leaderboard-public-note{font:9px 'DM Mono',monospace;color:#788398;white-space:nowrap}
+    .daily-leaderboard-tabs{display:flex;gap:7px;overflow-x:auto;padding:15px 0 11px;scrollbar-width:thin}
+    .daily-leaderboard-tabs button{flex:none;border:1px solid #e0e5ef;border-radius:999px;background:#f7f8fb;color:#59667e;padding:8px 13px;font-size:10px;font-weight:700}
+    .daily-leaderboard-tabs button.active{background:#14264b;border-color:#14264b;color:#fff}
+    .daily-leaderboard-list{list-style:none;margin:0;padding:0;border:1px solid #e8ebf1;border-radius:12px;overflow:hidden}
+    .daily-leaderboard-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 13px;border-bottom:1px solid #edf0f4;font-size:12px}
+    .daily-leaderboard-row:last-child{border-bottom:0}
+    .daily-leaderboard-rank{font:11px 'DM Mono',monospace;color:#8a94a7}
+    .daily-leaderboard-row strong{font-weight:700;overflow-wrap:anywhere;color:#273654}
+    .daily-leaderboard-xp{font:700 11px 'DM Mono',monospace;color:#9b6b18;white-space:nowrap}
+    .daily-leaderboard-empty{padding:16px;text-align:center;color:var(--muted);font-size:11px}
+    .daily-leaderboard-status{font-size:10px;color:var(--muted);margin:9px 2px 0}
+    @page{size:A4 portrait;margin:12mm}
+    @media print{body{margin:0;background:#fff!important}.shell{display:block!important}.side,.top,.dayview>button,.foot,.pbi-slicer-bar,.pbi-visuals-section,.pbi-header-actions{display:none!important}body *{visibility:hidden!important}.dayview,.dayview.show,#dayContent,.cert,.cert *{visibility:visible!important}.dayview,.dayview.show{display:block!important;position:absolute;inset:0;width:100%}#dayContent .cert{display:block!important;position:relative;left:auto;top:auto;width:100%;max-width:100%;margin:0;padding:12px;border-width:6px;box-sizing:border-box;overflow:hidden;box-shadow:none;page-break-inside:avoid}.cert button{display:none!important}.certificate-banner{display:block;width:100%;max-width:100%;height:auto;max-height:none;object-fit:contain;object-position:center;margin:0 auto 14px;box-sizing:border-box}}
+  </style>
+  <link rel="stylesheet" href="assets/enterprise-polish.css?v=module-feedback-20261130" />
+</head>
+<body class="pbi-workspace">
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <span class="brandmark"><img src="./assets/premium-app-logo.svg" alt="" /></span>
+        <span class="pbi-brand-text">FIELD GUIDE<small>POWER BI · DIGITAL ENABLEMENT</small></span>
+      </div>
+      <div class="eyebrow">Report Pages</div>
+      <nav class="nav">
+        <button class="active" id="navHome" onclick="showHome()">⌂ &nbsp; My journey</button>
+        <button id="navCert" onclick="showCertificate()">✧ &nbsp; Certificate</button>
+      </nav>
+      <div class="progressbox">
+        <div class="eyebrow" style="margin:0 0 8px">Sprint Completion</div>
+        <strong id="sideProgress">0%</strong>
+        <p id="sideDone">0 of 5 modules completed</p>
+        <div class="bar"><i id="sideBar" style="width:0%"></i></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="top">
+        <div class="crumb">Workspace <span style="padding:0 7px">/</span> Cohort Report <span style="padding:0 7px">/</span> <b id="crumb">My journey</b></div>
+        <div class="pbi-top-right">
+          <div id="pbiHeaderActionsHost"></div>
+          <div class="profile">
+            <div class="avatar" id="avatar">?</div>
+            <div>
+              <b id="profileName">Learner</b>
+              <small>Engineer in the making</small>
+            </div>
+            <div class="profile-control">
+              <button type="button" class="profile-menu-toggle" id="profileMenuToggle" aria-label="Open profile options" aria-haspopup="true" aria-expanded="false" onclick="toggleProfileMenu()">⋮</button>
+              <div class="profile-menu" id="profileMenu" role="menu" hidden>
+                <button type="button" role="menuitem" onclick="logOffProfile()">Log off<small>Keep my learning progress on this device</small></button>
+                <button type="button" class="reset-option" role="menuitem" onclick="resetLearnerProfile()">Reset profile<small>Clear this profile and its saved course data</small></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div class="content">
+        <section class="overview" id="overview">
+          <div class="institution-banner">
+            <img src="assets/gu-led-banner.png" alt="L&amp;T EduTech and Galgotias University — Digital Enablement Basics for Engineers, Phase 2" />
+          </div>
+          <div class="welcome">
+            <div>
+              <time class="portal-clock" id="portalClock" aria-live="off">Current time · loading…</time>
+              <div class="tag">Five-module engineering telemetry · Phase 2</div>
+              <h1>Build your digital<br />engineering edge.</h1>
+              <p>Five focused sessions. Real-world technology. Your next idea starts here. Complete all nine sections in each module to earn XP, unlock badges, and graduate.</p>
+              <p class="founder-note"><span>FOUNDER NOTE</span> &nbsp;·&nbsp; <b>Powered by Mentor Kapil</b></p>
+            </div>
+            <div class="welcome-actions">
+              <button class="journey" onclick="openCurrent()">Continue your journey&nbsp; →</button>
+              <button type="button" class="reminder-button" id="hourlyReminderToggle">Enable hourly reminders</button>
+              <p class="reminder-status" id="hourlyReminderStatus" role="status">Get an hourly browser reminder when daily tasks remain.</p>
+            </div>
+          </div>
+
+          <div id="pbiSlicerHost"></div>
+
+          <div class="metrics">
+            <div class="metric">
+              <label>Experience points</label>
+              <strong id="xpMetric">0</strong>
+              <small>XP earned so far</small>
+            </div>
+            <div class="metric">
+              <label>Modules completed</label>
+              <strong id="daysMetric">0 <span style="font-size:13px;color:#818ba0">/ 5</span></strong>
+              <small>Nine learning sections per module</small>
+            </div>
+            <div class="metric">
+              <label>Badges earned</label>
+              <strong id="badgeMetric">0</strong>
+              <small>Keep collecting milestones</small>
+            </div>
+            <div class="metric">
+              <label>Today's window</label>
+              <strong id="windowMetric" style="font-size:18px">8 AM – 8 PM</strong>
+              <small id="windowSub">Daily portal access · India Standard Time</small>
+            </div>
+          </div>
+
+          <div id="pbiVisualsHost"></div>
+
+          <section class="daily-leaderboard" aria-labelledby="dailyLeaderboardTitle">
+            <header class="daily-leaderboard-head">
+              <div>
+                <h2 id="dailyLeaderboardTitle">Daily Top 10 scorers</h2>
+                <p>Highest XP earned for each day of the learning sprint.</p>
+              </div>
+              <span class="leaderboard-public-note">Public leaderboard · learner names and XP only</span>
+            </header>
+            <div class="daily-leaderboard-tabs" id="dailyLeaderboardTabs" role="group" aria-label="Choose a day">
+              <button type="button" class="active" data-leaderboard-day="0" aria-pressed="true">Module 1</button>
+              <button type="button" data-leaderboard-day="1" aria-pressed="false">Module 2</button>
+              <button type="button" data-leaderboard-day="2" aria-pressed="false">Module 3</button>
+              <button type="button" data-leaderboard-day="3" aria-pressed="false">Module 4</button>
+              <button type="button" data-leaderboard-day="4" aria-pressed="false">Module 5</button>
+            </div>
+            <ol class="daily-leaderboard-list" id="dailyLeaderboardRows">
+              <li class="daily-leaderboard-empty">Loading daily scores…</li>
+            </ol>
+            <p class="daily-leaderboard-status" id="dailyLeaderboardStatus" role="status">Loading daily scores from the course database…</p>
+          </section>
+
+          <div class="sectionhead">
+            <div>
+              <h2>Your five-module field guide</h2>
+              <p>Portal access and assessments are open daily from 8:00 AM to 8:00 PM IST.</p>
+            </div>
+            <span class="mono" style="font-size:11px;color:#9299a9">3 HOURS / MODULE</span>
+          </div>
+          <div class="days" id="days"></div>
+
+          <div class="dashboardgrid">
+            <section class="panel">
+              <div class="panelhead">
+                <h3>Field assignments</h3>
+                <span class="mono" style="font-size:10px;color:#9299a9">XP awarded after full-day completion</span>
+              </div>
+              <div id="assignments"></div>
+            </section>
+            <section class="panel">
+              <div class="panelhead">
+                <h3>Your badge shelf</h3>
+                <button class="linkbtn" onclick="showCertificate()">View certificate →</button>
+              </div>
+              <div class="badgegrid" id="badges"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="dayview" id="dayview">
+          <button class="linkbtn" onclick="showHome()">← Back to my journey</button>
+          <div id="dayContent"></div>
+        </section>
+
+        <div class="foot">POWERED BY KAPIL &nbsp;·&nbsp; WITH GRATITUDE TO GALGOTIAS UNIVERSITY &amp; L&amp;T EduTech<br />Digital Enablement Basics for Engineers · 5-Module Physical Session Planner</div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="login" id="login">
+    <div class="loginbox">
+      <div class="brand" style="color:#182342">
+        <span class="brandmark"><img src="./assets/premium-app-logo.svg" alt="" /></span>
+        <span>FIELD GUIDE</span>
+      </div>
+      <h2>Welcome, learner.</h2>
+      <p>Sign in with your name to begin your engineering journey. Your progress and notes are saved on this device.</p>
+      <label for="nameInput" style="font-size:12px;font-weight:700">Your name</label>
+      <input id="nameInput" placeholder="e.g. Aanya Sharma" maxlength="48" />
+      <p id="loginError" role="alert" style="display:none;color:#a1362c;font-size:12px;line-height:1.4"></p>
+      <button class="action" style="width:100%" onclick="signIn()">Begin my journey&nbsp; →</button>
+      <p style="font-size:10px">Your first learning day begins at 8:00 AM IST.</p>
+    </div>
+  </div>
+
+  <script>
+window.portalIndiaNow=function(value){const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(value?new Date(value):new Date());const out={};parts.forEach(function(p){out[p.type]=p.value});return{dateKey:out.year+"-"+out.month+"-"+out.day,hour:Number(out.hour),minute:Number(out.minute),minutes:Number(out.hour)*60+Number(out.minute)}};
+const lessons=[{title:'Cloud, without the fog.',unit:'UNIT IV · CLOUD COMPUTING',short:'Cloud computing',desc:'Understand how cloud services power the tools and platforms engineers use every day.',topics:[['Cloud computing fundamentals','On-demand computing resources, scalability, and why organizations move workloads to the cloud.'],['Cloud service models','Compare IaaS, PaaS, and SaaS by who manages the infrastructure and how much control you retain.'],['Cloud deployment models','Explore public, private, and hybrid clouds and when each fits a business need.']],activity:'Explore Microsoft Azure or AWS services. Map common applications—file storage, app hosting, and data analytics—to a cloud model.',output:'Identify suitable cloud service and deployment models for three business scenarios.',assignment:'Cloud fit: map a business scenario to a cloud model',deliverable:'Write a short recommendation for a small engineering firm moving its design files and project tracker online.',icon:'☁'},{title:'Make security a habit.',unit:'UNIT IV · SECURITY + UNIT V · INDUSTRY 5.0',short:'Security & Industry 5.0',desc:'Build practical security awareness and connect human-centered technology to the next industrial era.',topics:[['Information security fundamentals','Confidentiality, integrity, and availability—and why each matters in engineering.'],['Threats, identity, and privacy','Recognize common cyber threats, authentication methods, MFA, phishing, and data privacy responsibilities.'],['Industry 5.0','See how human creativity, resilient systems, and sustainable technology shape the next industrial chapter.']],activity:'Practice spotting phishing signals. Compare password strength, discuss MFA concepts, and complete a security-awareness scenario.',output:'Explain secure digital practices and describe one human-centered Industry 5.0 use case.',assignment:'Security scout: spot the signals',deliverable:'List three warning signs in a suspicious message and recommend a safe response for each.',icon:'◈'},{title:'Put AI to work.',unit:'UNIT V · ARTIFICIAL INTELLIGENCE',short:'AI & Generative AI',desc:'Move from AI concepts to useful, responsible applications for engineering work.',topics:[['AI and machine learning','Understand how systems learn patterns from data and where machine learning fits.'],['Generative AI','Explore how generative systems create text, images, and code—and where human review matters.'],['ChatGPT applications','Use AI assistants to brainstorm, summarize, explain concepts, and support coding productivity.']],activity:'Use ChatGPT or Copilot to generate content, summarize a technical topic, or assist with a small coding task. Refine the result with a clear prompt.',output:'Create and review an AI-assisted output for an engineering use case.',assignment:'Prompt engineer: create an AI-assisted engineering output',deliverable:'Save one prompt and its refined output. Add one sentence explaining how you checked its accuracy.',icon:'✳'},{title:'Connect things. Verify trust.',unit:'UNIT V · CONNECTED TECHNOLOGIES',short:'IoT & blockchain',desc:'Trace how connected devices and shared ledgers are used to solve real industry problems.',topics:[['Internet of Things','Follow the path from sensor to network to data platform to an action or insight.'],['Blockchain foundations','Understand blocks, shared ledgers, transaction workflows, and what makes a record verifiable.'],['Industry applications','Compare use cases across manufacturing, logistics, energy, healthcare, and finance.']],activity:'Sketch an IoT ecosystem for a smart workshop. Walk through a sample blockchain transaction workflow.',output:'Analyze an emerging-technology use case and identify its practical value.',assignment:'Systems thinker: map a connected industry use case',deliverable:'Describe an IoT or blockchain application, its key components, and one benefit it brings to an industry.',icon:'⌘'},{title:'Prototype what comes next.',unit:'UNIT V · FUTURE TECHNOLOGIES',short:'Immersive & future tech',desc:'Explore immersive interfaces and emerging tools, then make a case for where they could help engineers.',topics:[['AR, VR, and MR','Distinguish augmented, virtual, and mixed reality through their relationship to the real world.'],['Drones and 3D printing','See how aerial data and additive manufacturing change inspection, design, and production workflows.'],['Future trends + course wrap-up','Connect emerging digital technologies to engineering applications and present a thoughtful use case.']],activity:'Explore AR/VR demos and case studies of drone applications and 3D-printing workflows.',output:'Present a future digital technology and explain its engineering application.',assignment:'Future builder: pitch a technology for engineering',deliverable:'Prepare a short presentation outline for one future technology and an engineering problem it could address.',icon:'△'}];
+const lessonImages=['cloud-hero.png','security-hero.png','ai-hero.png','iot-blockchain-hero.png','future-tech-hero.png'];
+const dayExtras=[{sim:'Choose a cloud model',prompt:'A small design team needs a hosted email and calendar service. Which model fits best?',choices:['IaaS: rent virtual machines','PaaS: deploy a custom app','SaaS: use a complete hosted app','Private cloud: build a local data center'],answer:2,why:'Hosted email is a complete application managed by the provider, so SaaS is the best fit.',tips:['Be ready to explain IaaS, PaaS, and SaaS with one familiar example each.','In interviews, justify cloud choices with cost, control, scale, and security needs.','Add a simple cloud architecture sketch to your portfolio.'],faqs:[['Is cloud computing only about storage?','No. It also includes compute, databases, networking, analytics, and complete software services.'],['How do I distinguish PaaS from IaaS?','IaaS gives you virtual infrastructure to manage; PaaS provides a managed platform to build and run your application.']]},{sim:'Run a security triage',prompt:'A message says your college account will be disabled today. It asks you to open an unfamiliar link and enter your password. What is the safest first action?',choices:['Open the link in a private window','Reply and ask who sent it','Report it through a trusted channel and do not open the link','Forward it to classmates to check'],answer:2,why:'Urgency, an unexpected link, and a password request are warning signs. Verify through an independent trusted channel and report it.',tips:['Use a short STAR story to describe how you handled a risk or protected a team.','Review MFA, phishing clues, least privilege, and basic data privacy language.','For Industry 5.0 roles, connect technology decisions to people, resilience, and sustainability.'],faqs:[['Does MFA make an account completely secure?','No single control guarantees security, but MFA adds a valuable second check alongside strong passwords and careful behavior.'],['What does human-centered Industry 5.0 mean?','It describes technology designed to complement people and support resilient, sustainable industry.']]},{sim:'Improve the engineering prompt',prompt:'You need an AI assistant to explain a Python function to a first-year engineering student. Which prompt is most useful?',choices:['Explain this','Tell me everything about Python','Act as a patient programming tutor. Explain this function for a first-year engineering student, use a small example, and flag anything uncertain: [paste code]','Write code'],answer:2,why:'A useful prompt gives the role, audience, task, context, and quality constraints. Review the response before using it.',tips:['Practice explaining where AI helps and where you verify its output.','Bring one small project you can discuss: goal, your contribution, tools, and result.','Be ready to explain a prompt iteration and how you checked accuracy or bias.'],faqs:[['Can generative AI make mistakes?','Yes. It can produce plausible but incorrect answers, so verify facts, code, calculations, and sources.'],['What makes a prompt effective?','Clear task, context, audience, constraints, and an example of the expected format usually help.']]},{sim:'Trace an IoT signal',prompt:'A temperature sensor has measured a machine reading. What is the next step in a typical IoT data path before cloud analysis?',choices:['Send it through a network or gateway','Write it directly into a blockchain block','Print the reading on paper','Turn the sensor into an actuator'],answer:0,why:'A sensor reading is typically transmitted through connectivity or a gateway to an edge or cloud platform for processing.',tips:['Sketch the sensor-to-dashboard data path and explain each component.','Prepare one industry use case with a measurable benefit, such as reduced downtime.','Know when a shared tamper-evident ledger might help—and when a normal database is simpler.'],faqs:[['Does every IoT device need a cloud connection?','No. Some processing can happen locally at the edge, especially when low latency or intermittent connectivity matters.'],['Is blockchain the same as cryptocurrency?','No. Blockchain is a type of shared ledger; cryptocurrencies are one possible application built using ledger technologies.']]},{sim:'Pick the right future technology',prompt:'A maintenance team wants technicians to see step-by-step repair guidance overlaid on a real machine. Which technology best fits?',choices:['Virtual reality: replace the real surroundings','Augmented reality: overlay digital guidance on the real world','3D printing: manufacture a replacement part','Drone: capture aerial imagery'],answer:1,why:'AR adds digital information to a view of the real environment, which fits in-place maintenance guidance.',tips:['Prepare a concise presentation: problem, technology, users, value, and one limitation.','Connect the demo to an engineering role such as design, quality, maintenance, or manufacturing.','Rehearse a 60-second explanation and invite a thoughtful follow-up question.'],faqs:[['What is the difference between AR and VR?','AR overlays digital elements on the real world; VR immerses the user in a fully virtual environment.'],['How can I discuss future technology responsibly?','Explain the use case, user benefit, feasibility, safety, accessibility, and any limits or risks.']]}];
+function renderExtras(i){const x=dayExtras[i];return '<div class="extras"><section class="panel"><div class="panelhead"><h3>Practice simulator</h3><span class="status open">HANDS-ON</span></div><strong style="font-size:13px">'+x.sim+'</strong><p style="font-size:12px;color:var(--muted);line-height:1.55">'+x.prompt+'</p><div class="simrow"><select id="simChoice"><option value="">Choose your response…</option>'+x.choices.map((c,n)=>'<option value="'+n+'">'+c+'</option>').join('')+'</select><button class="action" onclick="runSim('+i+')">Check</button></div><div class="simfeedback" id="simFeedback"></div></section><section class="panel"><div class="panelhead"><h3>Placement readiness</h3><span class="mono" style="font-size:10px;color:#9299a9">MODULE '+(i+1)+'</span></div>'+x.tips.map(t=>'<div class="tipitem">✦ &nbsp;'+t+'</div>').join('')+'</section><section class="panel faq"><div class="panelhead"><h3>Daily FAQs</h3><span class="mono" style="font-size:10px;color:#9299a9">QUICK ANSWERS</span></div>'+x.faqs.map(f=>'<details><summary>'+f[0]+'</summary><p>'+f[1]+'</p></details>').join('')+'</section></div>'}
+function runSim(i){const x=dayExtras[i],v=Number(document.getElementById('simChoice').value),box=document.getElementById('simFeedback');if(document.getElementById('simChoice').value===''){box.className='simfeedback show try';box.textContent='Choose an answer to run the simulator.';return}const good=v===x.answer;box.className='simfeedback show '+(good?'good':'try');box.textContent=(good?'Correct. ':'Good attempt. ')+x.why}
+let state={name:'',start:null,done:[],notes:{},answers:{},xp:0};let activeDay=0;
+const $=id=>document.getElementById(id);
+function load(){try{state={...state,...JSON.parse(localStorage.getItem('fieldGuideState')||'{}')}}catch{}if(!state.name||sessionStorage.getItem('fieldGuideLoggedOut')==='1'){if(state.name){document.body.classList.add('logged-out');$('nameInput').value=state.name}$('login').classList.add('show')}else render()}
+function save(){localStorage.setItem('fieldGuideState',JSON.stringify(state));if(window.firebaseQueueProgress)window.firebaseQueueProgress(state);render()}
+function signIn(){const n=$('nameInput').value.trim();if(!n){$('nameInput').focus();return}if(state.name&&state.name.toLocaleLowerCase()!==n.toLocaleLowerCase()){const error=$('loginError');if(error){error.textContent='A learner profile is already saved on this device. Sign in as '+state.name+' or reset the profile first.';error.style.display='block'}return}const error=$('loginError');if(error)error.style.display='none';const sameProfile=state.name&&state.name.toLocaleLowerCase()===n.toLocaleLowerCase()&&state.start;state.name=n;if(!sameProfile)state.start=Date.now();sessionStorage.removeItem('fieldGuideLoggedOut');document.body.classList.remove('logged-out');$('login').classList.remove('show');save();toast(`Welcome aboard, ${n.split(' ')[0]}!`)}
+function localDayStart(ms){return Date.parse(window.portalIndiaNow(ms).dateKey+"T00:00:00Z")}
+const PORTAL_PREVIEW=(location.protocol==='file:'||location.hostname==='localhost')&&new URLSearchParams(location.search).get('portalPreview')==='1';
+function access(i){if(!state.start)return{status:'locked',reason:'Sign in to begin'};if(PORTAL_PREVIEW)return state.done.includes(i)?{status:'done',reason:'Completed'}:{status:'open',reason:'Portal preview'};const now=window.portalIndiaNow();if(now.minutes<480)return{status:'locked',reason:'Opens at 8:00 AM IST'};if(now.minutes>=1200)return{status:'locked',reason:'Portal locked for maintenance · reopens at 8:00 AM IST'};if(window.firebaseIsAdmin===true)return state.done.includes(i)?{status:'done',reason:'Completed'}:{status:'open',reason:'Administrator access · all modules unlocked'};if(state.done.includes(i))return{status:'done',reason:'Completed'};return{status:'open',reason:'Open now · closes at 8:00 PM IST'};}
+function render(){if(!state.name)return;$('profileName').textContent=state.name;$('avatar').textContent=state.name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();$('xpMetric').textContent=state.xp||0;$('daysMetric').innerHTML=`${state.done.length} <span style="font-size:13px;color:#818ba0">/ 5</span>`;$('badgeMetric').textContent=state.done.length;$('sideProgress').textContent=`${state.done.length*20}%`;$('sideDone').textContent=`${state.done.length} of 5 modules completed`;$('sideBar').style.width=`${state.done.length*20}%`;$('days').innerHTML=lessons.map((l,i)=>{const a=access(i),sel=activeDay===i&&$('dayview').classList.contains('show');return`<article class="daycard ${sel?'selected':''}" data-pbi-status="${a.status}" data-pbi-module="${i}" onclick="openDay(${i})"><div class="daytop"><span class="daynum">MODULE 0${i+1}</span><span class="status ${a.status}">${a.status==='done'?'✓ DONE':a.status==='open'?'● OPEN':'🔒 LOCKED'}</span></div><h3>${l.short}</h3><p>${l.unit}</p><div class="dayfoot"><span>${a.reason}</span><span>XP + badge pending</span></div></article>`}).join('');$('assignments').innerHTML=lessons.map((l,i)=>`<div class="assignment"><div class="check ${state.done.includes(i)?'checked':''}">${state.done.includes(i)?'✓':''}</div><div><strong>${l.assignment}</strong><small>Module ${i+1} · ${l.deliverable}</small></div><span class="xp">${state.done.includes(i)?'EARNED':'PENDING'}</span></div>`).join('');$('badges').innerHTML=lessons.map((l,i)=>`<div class="badge ${state.done.includes(i)?'earned':''}"><div class="badgeicon">${l.icon}</div><span>${['Cloud scout','Security aware','AI maker','Systems thinker','Future builder'][i]}</span></div>`).join('');if($('dayview').classList.contains('show'))openDay(activeDay,true);if(state.done.length===5){$('navCert').style.color='#fff'}}
+function showHome(){$('overview').classList.remove('hide');$('dayview').classList.remove('show');$('crumb').textContent='My journey';activeDay=-1;render()}
+function openCurrent(){let i=lessons.findIndex((_,n)=>access(n).status==='open');if(i<0)i=lessons.findIndex((_,n)=>access(n).status==='locked');if(i>=0)openDay(i)}
+function openDay(i,refresh=false){const a=access(i);if(a.status==='locked'){if(activeDay===i&&$('dayview').classList.contains('show')){$('crumb').textContent='Portal maintenance';$('dayContent').innerHTML='<div class="dayhero"><div class="eyebrow">PORTAL HOURS</div><h2>Portal closed for maintenance</h2><p>'+a.reason+'. Learning and assessments open daily from 8:00 AM to 8:00 PM IST.</p></div>'}else toast(a.reason);return}activeDay=i;$('overview').classList.add('hide');$('dayview').classList.add('show');$('crumb').textContent=`Module ${i+1} · ${lessons[i].short}`;const l=lessons[i];$('dayContent').innerHTML=`<div class="dayhero"><img class="dayart" src="assets/${lessonImages[i]}" alt="Illustration for ${l.short}"><div class="eyebrow" style="color:#5069d8">${l.unit} &nbsp;·&nbsp; MODULE 0${i+1}</div><h2>${l.title}</h2><p>${l.desc}</p><div style="display:flex;gap:8px;margin-top:17px;flex-wrap:wrap"><span class="status open">THEORY + HANDS-ON</span><span class="status">3 HOUR SESSION</span><span class="status">${a.status==='done'?'COMPLETED':a.reason}</span></div></div>${renderExtras(i)}<div class="daybody"><section class="panel"><div class="panelhead"><h3>Today's learning path</h3><span class="mono" style="font-size:10px;color:#9299a9">3 TOPIC BLOCKS</span></div>${l.topics.map((t,n)=>`<div class="topic"><span class="topicnum">0${n+1}</span><div><strong>${t[0]}</strong><p>${t[1]}</p></div></div>`).join('')}<div style="border-top:1px solid var(--line);padding-top:16px;margin-top:4px"><div class="eyebrow" style="color:#5368c9">HANDS-ON ACTIVITY</div><p style="font-size:13px;line-height:1.6;color:#59637a">${l.activity}</p><div class="eyebrow" style="color:#5368c9;margin-top:17px">YOUR STUDENT OUTPUT</div><p style="font-size:13px;line-height:1.6;color:#59637a">${l.output}</p></div></section><div><section class="panel"><div class="panelhead"><h3>Field notes</h3><span class="mono" style="font-size:10px;color:#9299a9">SAVED ON THIS DEVICE</span></div><div class="field"><label>Capture your takeaways</label><textarea id="noteText" placeholder="Key ideas, questions, examples...">${esc(state.notes[i]||'')}</textarea></div><button class="action secondary" onclick="saveNote(${i})">Save notes</button></section><section class="panel" style="margin-top:16px"><div class="panelhead"><h3>Field assignment</h3><span class="xp">+100 XP on full-day completion</span></div><strong style="font-size:13px">${l.assignment}</strong><p style="font-size:12px;color:var(--muted);line-height:1.6">${l.deliverable}</p><div class="field"><label>Your submission</label><textarea id="answerText" placeholder="Write a few sentences to capture your work...">${esc(state.answers[i]||'')}</textarea></div><button class="action" onclick="submitAssignment(${i})" ${state.done.includes(i)?'disabled':''}>${state.done.includes(i)?'Assignment complete ✓':'Submit assignment'}</button><p style="font-size:10px;color:#8b93a5">Complete this during the 8 AM – 8 PM IST learning window.</p></section></div></div>`;if(!refresh)render()}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function saveNote(i){state.notes[i]=$('noteText').value;localStorage.setItem('fieldGuideState',JSON.stringify(state));toast('Notes saved on this device.')}
+function submitAssignment(i){const txt=$('answerText').value.trim();if(txt.length<20){toast('Add a few details before submitting.');$('answerText').focus();return}if(access(i).status!=='open'){toast('This learning window is closed.');return}state.answers[i]=txt;save();if(window.markDailySection)window.markDailySection(i,"assignment");toast('Assignment saved. Submit module feedback after the post-assessment to finish this module.');openDay(i,true)}
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>$('toast').style.display='none',2800)}
+function showCertificate(){if(!PORTAL_PREVIEW){const now=window.portalIndiaNow();if(now.minutes<480||now.minutes>=1200){toast("Certificates and modules are available daily from 8:00 AM to 8:00 PM IST.");return}}if(state.done.length<5){toast(`Complete all five modules to unlock your certificate. ${state.done.length}/5 done.`);return}activeDay=-1;$('overview').classList.add('hide');$('dayview').classList.add('show');$('crumb').textContent='Certificate';$('dayContent').innerHTML=`<div class="cert"><img class="certificate-banner" src="assets/gu-led-banner.png" alt="L&amp;T EduTech and Galgotias University — Digital Enablement Basics for Engineers, Phase 2"><div class="seal">✦</div><div class="eyebrow" style="color:#a88432;margin-top:8px">CERTIFICATE OF COMPLETION</div><h2>Digital Enablement<br>Basics for Engineers</h2><p>This certificate is proudly presented to</p><strong>${esc(state.name)}</strong><p>for completing the five-module physical learning journey in cloud computing, information security, artificial intelligence, connected technologies, and future engineering applications.</p><p class="mono" style="font-size:12px">5 MODULES · 15 HOURS · ${state.xp} XP</p><div style="display:flex;justify-content:space-around;margin-top:30px;font-size:11px;color:#667"><span>POWERED BY KAPIL</span><span>GALGOTIAS UNIVERSITY · L&amp;T EduTech</span></div><button class="action" style="margin-top:25px" onclick="window.print()">Print / Save certificate</button></div>`}
+function tick(){if(!state.name)return;const now=window.portalIndiaNow();if(!PORTAL_PREVIEW&&(now.minutes<480||now.minutes>=1200)){const am=$('assessmentModal'),cm=$('certificateModal');if(am)am.classList.remove('show');if(cm)cm.classList.remove('show');if($('dayview').classList.contains('show')){$('crumb').textContent='Portal maintenance';$('dayContent').innerHTML='<div class="dayhero"><div class="eyebrow">PORTAL HOURS · IST</div><h2>Portal closed for maintenance</h2><p>Learning and assessments open daily from 8:00 AM to 8:00 PM IST.</p></div>'}return}render()}
+function schedulePortalBoundary(){const now=window.portalIndiaNow(),today=Date.parse(now.dateKey+'T00:00:00Z'),targetMinute=now.minutes<480?480:now.minutes<1200?1200:1920,targetUtc=today+targetMinute*60000-330*60000;setTimeout(function(){tick();schedulePortalBoundary()},Math.max(1000,targetUtc-Date.now()+50))}
+setInterval(tick,30000);schedulePortalBoundary();
+window.updatePortalClock=function(){const el=$('portalClock');if(el)el.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date())+' IST'};
+window.updatePortalClock();setInterval(window.updatePortalClock,1000);
+load();
+  </script>
+  <script src="/assets/qrcode.min.js?v=credential-qr-20261128"></script>
+  <script src="/assets/assessment-engine.js?v=assessment-navigation-20261129"></script>
+  <script src="/assets/daily-learning.js?v=module-feedback-20261130"></script>
+  <script src="/assets/firebase-bridge.js?v=cloud-sync-20261128"></script>
+  <script>
+    (function () {
+      var modules = [
+        "/assets/firebase-portal.js?v=account-link-notifications-20261130",
+        "/assets/day3-ai-submissions.js?v=module-flow-20261130"
+      ];
+      modules.forEach(function (src) {
+        var s = document.createElement("script");
+        s.type = "module";
+        s.async = false;
+        s.src = src;
+        document.body.appendChild(s);
+      });
+    })();
+  </script>
+  <script src="/assets/pwa.js"></script>
+  <script src="/assets/hourly-reminders.js?v=module-feedback-20261130"></script>
+  <script type="module" src="/src/main.tsx"></script>
+  <footer class="page-impressions" aria-live="polite">
+    <span>Page impressions</span>
+    <strong id="impressionCount">Loading…</strong>
+    <small>all visits</small>
+  </footer>
+  <script>
+(function(){var el=document.getElementById("impressionCount");if(!el)return;fetch("https://countapi.mileshilliard.com/api/v1/hit/digital_enablement_basics_engineers_phase2_galgotias_20261127",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Counter unavailable");return r.json()}).then(function(x){el.textContent=Number(x.value||0).toLocaleString("en-IN")}).catch(function(){el.textContent="Unavailable"})})();
+  </script>
+</body>
+</html>

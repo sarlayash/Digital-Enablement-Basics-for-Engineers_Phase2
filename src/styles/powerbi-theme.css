@@ -1,0 +1,1262 @@
+/* ==========================================================================
+   Microsoft Power BI Service Design System
+   60% Fluent Canvas · 30% Crisp Report Tiles · 10% Power BI Gold / Teal / Cobalt
+   Zero-pill static metadata · Tabular numerals · Dual-Theme Light & Dark
+   ========================================================================== */
+
+:root {
+  --pbi-canvas: #F3F2F1;
+  --pbi-surface: #FFFFFF;
+  --pbi-surface-alt: #FAF9F8;
+  --pbi-surface-hover: #F8F8F7;
+  --pbi-border: #E1DFDD;
+  --pbi-border-strong: #C8C6C4;
+  --pbi-ink: #1B1A19;
+  --pbi-ink-secondary: #484644;
+  --pbi-muted: #605E5C;
+  --pbi-rail: #1B1F2A;
+  --pbi-rail-hover: #252B3B;
+  --pbi-rail-border: #2D3446;
+  --pbi-gold: #F2C811;
+  --pbi-gold-ink: #111827;
+  --pbi-gold-text: #8A6D00;
+  --pbi-cobalt: #118DFF;
+  --pbi-cobalt-hover: #0078D4;
+  --pbi-cobalt-soft: #EBF5FF;
+  --pbi-teal: #01B8AA;
+  --pbi-teal-soft: #E6F8F6;
+  --pbi-teal-ink: #0B6E65;
+  --pbi-amber: #D97706;
+  --pbi-amber-soft: #FEF3C7;
+  --pbi-crimson: #D13438;
+  --pbi-crimson-soft: #FDE7E9;
+  --pbi-violet: #744EC2;
+  --pbi-elevation: 0 1.6px 3.6px rgba(0, 0, 0, 0.06), 0 0.3px 0.9px rgba(0, 0, 0, 0.04);
+  --pbi-elevation-hover: 0 4px 12px rgba(0, 0, 0, 0.09);
+  --pbi-radius: 6px;
+  --pbi-radius-sm: 4px;
+}
+
+html.dark {
+  --pbi-canvas: #111318;
+  --pbi-surface: #1B1F2A;
+  --pbi-surface-alt: #161922;
+  --pbi-surface-hover: #222836;
+  --pbi-border: #2C3344;
+  --pbi-border-strong: #3C455C;
+  --pbi-ink: #F3F4F6;
+  --pbi-ink-secondary: #D1D5DB;
+  --pbi-muted: #9CA3AF;
+  --pbi-rail: #0D1017;
+  --pbi-rail-hover: #191E2B;
+  --pbi-rail-border: #232938;
+  --pbi-gold: #F2C811;
+  --pbi-gold-ink: #111827;
+  --pbi-gold-text: #F5D64B;
+  --pbi-cobalt: #3898FF;
+  --pbi-cobalt-hover: #52A8FF;
+  --pbi-cobalt-soft: rgba(56, 152, 255, 0.14);
+  --pbi-teal: #14C9BA;
+  --pbi-teal-soft: rgba(20, 201, 186, 0.14);
+  --pbi-teal-ink: #4DE0D3;
+  --pbi-amber: #F59E0B;
+  --pbi-amber-soft: rgba(245, 158, 11, 0.15);
+  --pbi-crimson: #F87171;
+  --pbi-crimson-soft: rgba(248, 113, 113, 0.15);
+  --pbi-violet: #A78BFA;
+  --pbi-elevation: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --pbi-elevation-hover: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+/* Base Canvas & Typography */
+body.pbi-workspace {
+  background: var(--pbi-canvas);
+  color: var(--pbi-ink);
+  font-family: 'DM Sans', sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04";
+}
+
+body.pbi-workspace .mono,
+body.pbi-workspace .metric strong,
+body.pbi-workspace .progressbox strong,
+body.pbi-workspace .daily-leaderboard-rank,
+body.pbi-workspace .daily-leaderboard-xp,
+body.pbi-workspace .firebase-admin-kpi strong,
+body.pbi-workspace .pbi-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shell Layout */
+body.pbi-workspace .shell {
+  grid-template-columns: 252px minmax(0, 1fr);
+}
+
+/* Left Power BI Report Navigation Rail */
+body.pbi-workspace .side {
+  background: var(--pbi-rail);
+  border-right: 1px solid var(--pbi-rail-border);
+  box-shadow: none;
+  padding: 18px 14px 20px;
+}
+
+body.pbi-workspace .brand {
+  padding: 6px 8px 14px;
+  border-bottom: 1px solid var(--pbi-rail-border);
+  gap: 10px;
+}
+
+body.pbi-workspace .brandmark {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--pbi-radius);
+  background: rgba(242, 200, 17, 0.12);
+  border: 1px solid rgba(242, 200, 17, 0.35);
+  padding: 3px;
+}
+
+body.pbi-workspace .pbi-brand-text {
+  display: grid;
+  gap: 2px;
+  font: 800 13px 'Manrope', sans-serif;
+  letter-spacing: -0.01em;
+  color: #FFFFFF;
+}
+
+body.pbi-workspace .pbi-brand-text small {
+  font: 500 9px 'DM Mono', monospace;
+  letter-spacing: 0.08em;
+  color: var(--pbi-gold);
+}
+
+body.pbi-workspace .side .eyebrow {
+  margin: 22px 10px 8px;
+  font: 600 10px 'DM Mono', monospace;
+  letter-spacing: 0.12em;
+  color: #8A94A8;
+}
+
+body.pbi-workspace .nav {
+  gap: 3px;
+}
+
+body.pbi-workspace .nav button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--pbi-radius-sm);
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #B6C0D4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body.pbi-workspace .nav button:hover {
+  background: var(--pbi-rail-hover);
+  color: #FFFFFF;
+}
+
+body.pbi-workspace .nav button.active {
+  background: rgba(242, 200, 17, 0.14);
+  color: #FFFFFF;
+  box-shadow: inset 3px 0 0 var(--pbi-gold);
+}
+
+body.pbi-workspace .nav button.active:before {
+  display: none;
+}
+
+body.pbi-workspace .progressbox {
+  margin-top: auto;
+  border-radius: var(--pbi-radius);
+  border: 1px solid var(--pbi-rail-border);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 14px;
+}
+
+body.pbi-workspace .progressbox .eyebrow {
+  margin: 0 0 6px;
+  color: var(--pbi-gold);
+}
+
+body.pbi-workspace .progressbox strong {
+  font: 800 24px 'Manrope', sans-serif;
+  color: #FFFFFF;
+}
+
+body.pbi-workspace .progressbox p {
+  color: #A0AAC0;
+  font-size: 12px;
+  margin: 4px 0 11px;
+}
+
+body.pbi-workspace .bar {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+}
+
+body.pbi-workspace .bar i {
+  background: linear-gradient(90deg, var(--pbi-gold), #01B8AA);
+  border-radius: 3px;
+}
+
+/* Top Power BI Service Bar */
+body.pbi-workspace .top {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  height: 54px;
+  padding: 0 28px;
+  background: var(--pbi-surface);
+  border-bottom: 1px solid var(--pbi-border);
+  box-shadow: inset 0 2px 0 var(--pbi-gold);
+  gap: 16px;
+}
+
+body.pbi-workspace .crumb {
+  font-size: 12px;
+  color: var(--pbi-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.pbi-workspace .crumb b {
+  color: var(--pbi-ink);
+  font-weight: 700;
+}
+
+body.pbi-workspace .pbi-top-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+body.pbi-workspace .profile {
+  gap: 10px;
+}
+
+body.pbi-workspace .profile > div:nth-child(2) b {
+  color: var(--pbi-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+body.pbi-workspace .profile small {
+  color: var(--pbi-muted);
+  font-size: 11px;
+}
+
+body.pbi-workspace .avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--pbi-radius);
+  background: var(--pbi-gold);
+  color: var(--pbi-gold-ink);
+  font: 800 12px 'Manrope', sans-serif;
+}
+
+body.pbi-workspace .profile-menu-toggle {
+  color: var(--pbi-ink);
+  background: var(--pbi-surface-alt);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius-sm);
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 8px;
+}
+
+body.pbi-workspace .profile-menu {
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation-hover);
+}
+
+body.pbi-workspace .profile-menu button {
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .profile-menu button small {
+  color: var(--pbi-muted);
+}
+
+/* Main Content Viewport */
+body.pbi-workspace .content {
+  max-width: 1460px;
+  padding: 20px 28px 64px;
+}
+
+/* Institution Banner */
+body.pbi-workspace .institution-banner {
+  margin: 0 0 14px;
+  border-radius: var(--pbi-radius);
+  border: 1px solid var(--pbi-border);
+  box-shadow: var(--pbi-elevation);
+  background: #FFFFFF;
+}
+
+/* Power BI Executive Report Header Tile (Welcome) */
+body.pbi-workspace .welcome {
+  border-radius: var(--pbi-radius);
+  border: 1px solid var(--pbi-rail-border);
+  background-color: #161B26;
+  background-image: linear-gradient(96deg, rgba(17, 21, 31, 0.96) 0%, rgba(22, 27, 38, 0.88) 54%, rgba(22, 27, 38, 0.56) 100%), url('/assets/landing-banner.png');
+  padding: 24px 28px;
+  box-shadow: var(--pbi-elevation);
+  margin-bottom: 14px;
+}
+
+body.pbi-workspace .welcome:after {
+  display: none;
+}
+
+body.pbi-workspace .portal-clock {
+  border-radius: var(--pbi-radius-sm);
+  background: rgba(242, 200, 17, 0.14);
+  border: 1px solid rgba(242, 200, 17, 0.35);
+  color: #FDE68A;
+  padding: 5px 10px;
+  font: 500 11px/1.4 'DM Mono', monospace;
+  margin-bottom: 10px;
+}
+
+body.pbi-workspace .welcome .tag {
+  color: #5EDAD0;
+  font: 600 11px 'DM Mono', monospace;
+  letter-spacing: 0.1em;
+}
+
+body.pbi-workspace .welcome h1 {
+  font: 800 clamp(24px, 2.7vw, 34px)/1.14 'Manrope', sans-serif;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  margin: 8px 0 10px;
+}
+
+body.pbi-workspace .welcome p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #CBD5E1;
+}
+
+body.pbi-workspace .founder-note {
+  color: #94A3B8 !important;
+  font-size: 11px !important;
+  margin-top: 10px !important;
+}
+
+body.pbi-workspace .founder-note span {
+  color: var(--pbi-gold) !important;
+}
+
+body.pbi-workspace .welcome-actions .journey {
+  border-radius: var(--pbi-radius-sm);
+  background: var(--pbi-gold);
+  border: 1px solid var(--pbi-gold);
+  color: var(--pbi-gold-ink);
+  font-weight: 800;
+  font-size: 13px;
+  padding: 10px 16px;
+}
+
+body.pbi-workspace .welcome-actions .journey:hover {
+  background: #E0B60B;
+}
+
+body.pbi-workspace .reminder-button {
+  border-radius: var(--pbi-radius-sm);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+  font-size: 12px;
+  padding: 9px 14px;
+}
+
+body.pbi-workspace .reminder-button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Power BI Slicer Ribbon */
+.pbi-slicer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+
+.pbi-slicer-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.pbi-slicer-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pbi-slicer-label {
+  font: 600 11px 'DM Mono', monospace;
+  color: var(--pbi-muted);
+  white-space: nowrap;
+}
+
+.pbi-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--pbi-surface-alt);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius-sm);
+}
+
+.pbi-segmented button {
+  border: 0;
+  background: transparent;
+  color: var(--pbi-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.pbi-segmented button:hover {
+  color: var(--pbi-ink);
+}
+
+.pbi-segmented button.is-active {
+  background: var(--pbi-surface);
+  color: var(--pbi-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  border-bottom: 2px solid var(--pbi-gold);
+}
+
+.pbi-slicer-select {
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius-sm);
+  background: var(--pbi-surface-alt);
+  color: var(--pbi-ink);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  min-height: 32px;
+}
+
+.pbi-reset-btn {
+  border: 1px solid var(--pbi-border);
+  background: var(--pbi-surface-alt);
+  color: var(--pbi-ink-secondary);
+  border-radius: var(--pbi-radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+.pbi-reset-btn:hover {
+  background: var(--pbi-surface-hover);
+  color: var(--pbi-ink);
+}
+
+/* KPI Strip (4 Power BI KPI Cards) */
+body.pbi-workspace .metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+body.pbi-workspace .metric {
+  position: relative;
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation);
+  padding: 16px 18px;
+  border-top: 3px solid var(--pbi-cobalt);
+}
+
+body.pbi-workspace .metric:nth-child(1) {
+  border-top-color: var(--pbi-gold);
+}
+
+body.pbi-workspace .metric:nth-child(2) {
+  border-top-color: var(--pbi-teal);
+}
+
+body.pbi-workspace .metric:nth-child(3) {
+  border-top-color: var(--pbi-cobalt);
+}
+
+body.pbi-workspace .metric:nth-child(4) {
+  border-top-color: var(--pbi-violet);
+}
+
+body.pbi-workspace .metric label {
+  font: 600 11px 'DM Sans', sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--pbi-muted);
+}
+
+body.pbi-workspace .metric strong {
+  font: 800 28px/1.15 'Manrope', sans-serif;
+  color: var(--pbi-ink);
+  margin: 6px 0 4px;
+}
+
+body.pbi-workspace .metric small {
+  color: var(--pbi-muted);
+  font-size: 12px;
+}
+
+/* Power BI Live Visuals Canvas */
+.pbi-visuals-section {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pbi-tile {
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation);
+  padding: 16px 18px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pbi-tile--span7 {
+  grid-column: span 7;
+}
+
+.pbi-tile--span5 {
+  grid-column: span 5;
+}
+
+.pbi-tile--span12 {
+  grid-column: span 12;
+}
+
+.pbi-tile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pbi-border);
+  margin-bottom: 14px;
+}
+
+.pbi-tile-title {
+  margin: 0;
+  font: 700 14px 'Manrope', sans-serif;
+  color: var(--pbi-ink);
+}
+
+.pbi-tile-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--pbi-muted);
+}
+
+.pbi-tile-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pbi-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--pbi-radius-sm);
+  border: 1px solid var(--pbi-border);
+  background: var(--pbi-surface-alt);
+  color: var(--pbi-muted);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.pbi-icon-btn:hover {
+  background: var(--pbi-surface-hover);
+  color: var(--pbi-ink);
+}
+
+.pbi-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--pbi-muted);
+}
+
+.pbi-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pbi-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
+/* Matrix Heatmap Table */
+.pbi-matrix-wrap {
+  overflow-x: auto;
+}
+
+.pbi-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.pbi-matrix-table th,
+.pbi-matrix-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--pbi-border);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pbi-matrix-table th {
+  font: 600 11px 'DM Sans', sans-serif;
+  color: var(--pbi-muted);
+  background: var(--pbi-surface-alt);
+}
+
+.pbi-matrix-table th:first-child,
+.pbi-matrix-table td:first-child {
+  text-align: left;
+  font-weight: 700;
+  color: var(--pbi-ink);
+}
+
+.pbi-matrix-row {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.pbi-matrix-row:hover {
+  background: var(--pbi-surface-hover);
+}
+
+.pbi-cell-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--pbi-teal-ink);
+  font: 600 11px 'DM Mono', monospace;
+}
+
+.pbi-cell-pending {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pbi-muted);
+  font: 500 11px 'DM Mono', monospace;
+  opacity: 0.72;
+}
+
+/* Focus Mode Modal */
+.pbi-focus-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 14, 23, 0.72);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.pbi-focus-dialog {
+  width: min(1060px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+  padding: 22px 24px;
+}
+
+/* Leaderboard Power BI Ranked Horizontal Bar Table */
+body.pbi-workspace .daily-leaderboard {
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation);
+  padding: 18px 20px;
+  margin: 0 0 18px;
+}
+
+body.pbi-workspace .daily-leaderboard-head h2 {
+  font: 700 16px 'Manrope', sans-serif;
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .daily-leaderboard-head p,
+body.pbi-workspace .leaderboard-public-note,
+body.pbi-workspace .daily-leaderboard-status {
+  color: var(--pbi-muted);
+}
+
+body.pbi-workspace .daily-leaderboard-tabs button {
+  border-radius: var(--pbi-radius-sm);
+  border: 1px solid var(--pbi-border);
+  background: var(--pbi-surface-alt);
+  color: var(--pbi-ink-secondary);
+  font-size: 12px;
+  padding: 6px 12px;
+}
+
+body.pbi-workspace .daily-leaderboard-tabs button.active {
+  background: var(--pbi-ink);
+  border-color: var(--pbi-ink);
+  color: var(--pbi-surface);
+  box-shadow: inset 0 -2px 0 var(--pbi-gold);
+}
+
+body.pbi-workspace .daily-leaderboard-list {
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius-sm);
+  background: var(--pbi-surface);
+}
+
+body.pbi-workspace .daily-leaderboard-row {
+  position: relative;
+  border-bottom: 1px solid var(--pbi-border);
+  padding: 9px 14px;
+  background: linear-gradient(90deg, var(--pbi-cobalt-soft) 0%, var(--pbi-cobalt-soft) var(--pbi-bar-pct, 0%), transparent var(--pbi-bar-pct, 0%));
+}
+
+body.pbi-workspace .daily-leaderboard-row strong {
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .daily-leaderboard-xp {
+  color: var(--pbi-gold-text);
+  font-weight: 700;
+}
+
+/* Section Headers */
+body.pbi-workspace .sectionhead {
+  margin: 22px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--pbi-border);
+}
+
+body.pbi-workspace .sectionhead h2 {
+  font: 700 17px 'Manrope', sans-serif;
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .sectionhead p {
+  color: var(--pbi-muted);
+  font-size: 12px;
+}
+
+/* 5-Module Matrix Cards */
+body.pbi-workspace .days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+body.pbi-workspace .daycard {
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation);
+  padding: 16px;
+  min-height: 186px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+body.pbi-workspace .daycard:hover {
+  transform: translateY(-2px);
+  border-color: var(--pbi-cobalt);
+  box-shadow: var(--pbi-elevation-hover);
+}
+
+body.pbi-workspace .daycard.selected {
+  border-color: var(--pbi-cobalt);
+  box-shadow: 0 0 0 1px var(--pbi-cobalt);
+}
+
+body.pbi-workspace .daycard.completed {
+  background: var(--pbi-surface-alt) !important;
+  border-color: var(--pbi-border) !important;
+  filter: none;
+  opacity: 0.92;
+}
+
+body.pbi-workspace .daycard.active-day {
+  background: var(--pbi-surface);
+  border-color: var(--pbi-teal);
+}
+
+body.pbi-workspace .daycard.pending {
+  background: var(--pbi-surface);
+  border-color: var(--pbi-amber);
+}
+
+body.pbi-workspace .daycard.pbi-hidden-by-slicer {
+  display: none;
+}
+
+body.pbi-workspace .daynum {
+  color: var(--pbi-muted);
+  font: 600 11px 'DM Mono', monospace;
+}
+
+body.pbi-workspace .daycard h3 {
+  color: var(--pbi-ink);
+  font: 700 15px/1.3 'Manrope', sans-serif;
+  margin: 14px 0 6px;
+}
+
+body.pbi-workspace .daycard p {
+  color: var(--pbi-muted);
+  font-size: 11px;
+}
+
+body.pbi-workspace .dayfoot {
+  color: var(--pbi-muted);
+  border-top: 1px solid var(--pbi-border);
+  padding-top: 8px;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+}
+
+/* Status Tags (Clean Rectangular Indicator — Dual Coded Icon + Text) */
+body.pbi-workspace .status {
+  border-radius: var(--pbi-radius-sm);
+  background: var(--pbi-surface-alt);
+  border: 1px solid var(--pbi-border);
+  color: var(--pbi-muted);
+  font: 600 10px 'DM Mono', monospace;
+  padding: 3px 7px;
+  white-space: nowrap;
+}
+
+body.pbi-workspace .status.open {
+  background: var(--pbi-teal-soft);
+  border-color: rgba(1, 184, 170, 0.35);
+  color: var(--pbi-teal-ink);
+}
+
+body.pbi-workspace .status.done {
+  background: var(--pbi-cobalt-soft);
+  border-color: rgba(17, 141, 255, 0.35);
+  color: var(--pbi-cobalt);
+}
+
+/* Panels, Assignments & Badges */
+body.pbi-workspace .dashboardgrid {
+  gap: 12px;
+  margin-top: 14px;
+}
+
+body.pbi-workspace .panel {
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation);
+  padding: 18px 20px;
+}
+
+body.pbi-workspace .panelhead h3 {
+  color: var(--pbi-ink);
+  font: 700 15px 'Manrope', sans-serif;
+}
+
+body.pbi-workspace .linkbtn {
+  color: var(--pbi-cobalt);
+}
+
+body.pbi-workspace .assignment {
+  border-top-color: var(--pbi-border);
+}
+
+body.pbi-workspace .assignment strong {
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .assignment small {
+  color: var(--pbi-muted);
+}
+
+body.pbi-workspace .check {
+  border-radius: var(--pbi-radius-sm);
+  border-color: var(--pbi-border-strong);
+}
+
+body.pbi-workspace .check.checked {
+  background: var(--pbi-teal);
+  border-color: var(--pbi-teal);
+}
+
+body.pbi-workspace .xp {
+  border-radius: var(--pbi-radius-sm);
+  background: var(--pbi-amber-soft);
+  color: var(--pbi-gold-text);
+}
+
+body.pbi-workspace .badge {
+  border-radius: var(--pbi-radius);
+  border: 1px dashed var(--pbi-border-strong);
+  background: var(--pbi-surface-alt);
+}
+
+body.pbi-workspace .badge.earned {
+  border-style: solid;
+  border-color: var(--pbi-gold);
+  background: var(--pbi-surface);
+}
+
+body.pbi-workspace .badgeicon {
+  border-radius: var(--pbi-radius-sm);
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+}
+
+body.pbi-workspace .badge.earned .badgeicon {
+  background: rgba(242, 200, 17, 0.16);
+  border-color: var(--pbi-gold);
+}
+
+body.pbi-workspace .badge span {
+  color: var(--pbi-muted);
+}
+
+/* Module Detail View & Flow Steps */
+body.pbi-workspace .dayhero {
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation);
+  padding: 22px 24px;
+  margin: 14px 0;
+}
+
+body.pbi-workspace .dayhero h2 {
+  color: var(--pbi-ink);
+  font: 800 24px 'Manrope', sans-serif;
+}
+
+body.pbi-workspace .dayhero p {
+  color: var(--pbi-muted);
+}
+
+body.pbi-workspace .dayart {
+  border-radius: var(--pbi-radius-sm);
+}
+
+body.pbi-workspace .day-flow-step {
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation);
+}
+
+body.pbi-workspace .day-flow-step-heading b {
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .day-flow-step-heading small {
+  color: var(--pbi-muted);
+}
+
+/* Remove thick left accent bars (Anti-Slop Rule) */
+body.pbi-workspace .daily-checklist,
+body.pbi-workspace .student-analogy {
+  border-left: 1px solid var(--pbi-border) !important;
+  border-radius: var(--pbi-radius) !important;
+}
+
+body.pbi-workspace .daily-checklist {
+  border-top: 2px solid var(--pbi-cobalt) !important;
+}
+
+body.pbi-workspace .student-analogy {
+  background: var(--pbi-cobalt-soft);
+  border: 1px solid var(--pbi-border);
+}
+
+body.pbi-workspace .student-analogy p {
+  color: var(--pbi-ink-secondary);
+}
+
+body.pbi-workspace .study-guide {
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+}
+
+body.pbi-workspace .study-guide-head {
+  background: var(--pbi-rail);
+  border-bottom: 2px solid var(--pbi-gold);
+}
+
+body.pbi-workspace .study-section-title h4,
+body.pbi-workspace .study-topic h4,
+body.pbi-workspace .topic strong,
+body.pbi-workspace .faq summary {
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .study-topic p,
+body.pbi-workspace .study-industry ul,
+body.pbi-workspace .topic p,
+body.pbi-workspace .tipitem,
+body.pbi-workspace .faq details p {
+  color: var(--pbi-muted);
+}
+
+body.pbi-workspace .study-topic,
+body.pbi-workspace .study-industry,
+body.pbi-workspace .study-videos,
+body.pbi-workspace .topic,
+body.pbi-workspace .tipitem,
+body.pbi-workspace .faq details {
+  border-color: var(--pbi-border);
+}
+
+body.pbi-workspace .study-video,
+body.pbi-workspace .study-recap,
+body.pbi-workspace .checklist-item,
+body.pbi-workspace .assessment-card,
+body.pbi-workspace .wheel-panel,
+body.pbi-workspace .virtual-lab,
+body.pbi-workspace .learner-pulse,
+body.pbi-workspace .pulse-card {
+  background: var(--pbi-surface-alt);
+  border-color: var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .checklist-item.is-done {
+  background: var(--pbi-teal-soft);
+  color: var(--pbi-teal-ink);
+}
+
+/* Inputs, Textareas, Buttons */
+body.pbi-workspace .action {
+  background: var(--pbi-cobalt);
+  color: #FFFFFF;
+  border-radius: var(--pbi-radius-sm);
+  font-weight: 700;
+}
+
+body.pbi-workspace .action:not(:disabled):hover {
+  background: var(--pbi-cobalt-hover);
+}
+
+body.pbi-workspace .action.secondary {
+  background: var(--pbi-surface-alt);
+  color: var(--pbi-ink);
+  border: 1px solid var(--pbi-border);
+}
+
+body.pbi-workspace .action.secondary:not(:disabled):hover {
+  background: var(--pbi-surface-hover);
+}
+
+body.pbi-workspace input,
+body.pbi-workspace select,
+body.pbi-workspace textarea {
+  background: var(--pbi-surface);
+  color: var(--pbi-ink);
+  border: 1px solid var(--pbi-border-strong);
+  border-radius: var(--pbi-radius-sm);
+}
+
+body.pbi-workspace input:focus,
+body.pbi-workspace select:focus,
+body.pbi-workspace textarea:focus {
+  border-color: var(--pbi-cobalt);
+}
+
+/* Firebase Admin Power BI Report Harmonization */
+body.pbi-workspace .firebase-powerbi,
+body.pbi-workspace .firebase-admin-kpi,
+body.pbi-workspace .firebase-chart-card,
+body.pbi-workspace .firebase-users,
+body.pbi-workspace .firebase-profile-card,
+body.pbi-workspace .firebase-notifications,
+body.pbi-workspace .firebase-comms,
+body.pbi-workspace .firebase-notification,
+body.pbi-workspace .admin-exercise-submissions,
+body.pbi-workspace .admin-exercise-row {
+  background: var(--pbi-surface);
+  border: 1px solid var(--pbi-border);
+  border-radius: var(--pbi-radius);
+  box-shadow: var(--pbi-elevation);
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .firebase-powerbi {
+  background: var(--pbi-surface);
+}
+
+body.pbi-workspace .firebase-powerbi-head h2,
+body.pbi-workspace .firebase-chart-title h3,
+body.pbi-workspace .firebase-donut-center b,
+body.pbi-workspace .firebase-admin-kpi strong,
+body.pbi-workspace .firebase-notification h3 {
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .firebase-powerbi-head p,
+body.pbi-workspace .firebase-chart-title p,
+body.pbi-workspace .firebase-donut-center small,
+body.pbi-workspace .firebase-admin-kpi small,
+body.pbi-workspace .firebase-admin-kpi span,
+body.pbi-workspace .firebase-notification p {
+  color: var(--pbi-muted);
+}
+
+body.pbi-workspace .firebase-donut:before {
+  background: var(--pbi-surface);
+  box-shadow: inset 0 0 0 1px var(--pbi-border);
+}
+
+body.pbi-workspace .firebase-chart-tag {
+  border-radius: var(--pbi-radius-sm);
+  background: var(--pbi-surface-alt);
+  border: 1px solid var(--pbi-border);
+  color: var(--pbi-muted);
+}
+
+body.pbi-workspace .firebase-analytics-filters select {
+  background: var(--pbi-surface-alt);
+  color: var(--pbi-ink);
+  border-color: var(--pbi-border);
+  border-radius: var(--pbi-radius-sm);
+}
+
+/* Sign-In Modal */
+body.pbi-workspace .login {
+  background: rgba(17, 21, 31, 0.88);
+  backdrop-filter: blur(6px);
+}
+
+body.pbi-workspace .loginbox {
+  background: var(--pbi-surface);
+  color: var(--pbi-ink);
+  border: 1px solid var(--pbi-border);
+  border-top: 4px solid var(--pbi-gold);
+  border-radius: var(--pbi-radius);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+}
+
+body.pbi-workspace .loginbox h2 {
+  color: var(--pbi-ink);
+}
+
+body.pbi-workspace .loginbox p {
+  color: var(--pbi-muted);
+}
+
+/* Footer */
+body.pbi-workspace .foot,
+body.pbi-workspace .page-impressions {
+  color: var(--pbi-muted);
+  border-color: var(--pbi-border);
+}
+
+body.pbi-workspace .page-impressions strong {
+  color: var(--pbi-ink);
+}
+
+/* Assessment Modal Harmonization */
+body.pbi-workspace .assess-window {
+  background: var(--pbi-surface);
+  color: var(--pbi-ink);
+  border-radius: var(--pbi-radius);
+}
+
+body.pbi-workspace .assess-head {
+  background: var(--pbi-rail);
+  border-bottom: 2px solid var(--pbi-gold);
+}
+
+/* Responsive Power BI Grid Breakpoints */
+@media (max-width: 1180px) {
+  body.pbi-workspace .days {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pbi-tile--span7,
+  .pbi-tile--span5 {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 760px) {
+  body.pbi-workspace .shell {
+    grid-template-columns: 1fr;
+  }
+  body.pbi-workspace .side {
+    height: auto;
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+  }
+  body.pbi-workspace .top {
+    position: sticky;
+    top: 50px;
+    height: 50px;
+    padding: 0 12px;
+  }
+  body.pbi-workspace .content {
+    padding: 14px 12px 72px;
+  }
+  body.pbi-workspace .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.pbi-workspace .days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.pbi-workspace .days .daycard:last-child {
+    grid-column: span 2;
+  }
+  .pbi-slicer-bar {
+    padding: 10px 12px;
+  }
+}
