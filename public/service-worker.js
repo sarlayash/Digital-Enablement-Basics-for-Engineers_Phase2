@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "engineer-field-guide-pwa-v53";
+const CACHE_NAME = "engineer-field-guide-pwa-v54";
 const APP_FILES = [
   "./",
   "./index.html",

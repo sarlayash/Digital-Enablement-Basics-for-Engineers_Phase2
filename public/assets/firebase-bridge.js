@@ -8,17 +8,21 @@
     catch (_) { return blankState(); }
   }
 
+  function safeGet(store, key) { try { return store.getItem(key); } catch (_) { return null; } }
+  function safeSet(store, key, val) { try { store.setItem(key, val); } catch (_) {} }
+  function safeRemove(store, key) { try { store.removeItem(key); } catch (_) {} }
+
   window.getLearnerStateForFirebase = function () { return state; };
 
   window.activateFirebaseLearner = function (user, isAdmin) {
     var uid = user.uid;
     var priorHydration = window.firebaseProgressHydrating;
     window.firebaseProgressHydrating = true;
-    var owner = localStorage.getItem(ownerKey);
-    var activeRaw = localStorage.getItem(stateKey);
+    var owner = safeGet(localStorage, ownerKey);
+    var activeRaw = safeGet(localStorage, stateKey);
     var ownKey = stateKey + ":" + uid;
-    if (owner && owner !== uid && activeRaw) localStorage.setItem(stateKey + ":" + owner, activeRaw);
-    var ownRaw = localStorage.getItem(ownKey);
+    if (owner && owner !== uid && activeRaw) safeSet(localStorage, stateKey + ":" + owner, activeRaw);
+    var ownRaw = safeGet(localStorage, ownKey);
     var guestState = !owner && activeRaw ? readState(activeRaw) : null;
     var next = owner === uid ? readState(activeRaw) : ownRaw ? readState(ownRaw) : readState(activeRaw);
     if (!owner && guestState?.name && ownRaw && window.firebaseMergeLearnerProgress) {
@@ -32,9 +36,9 @@
     state = next;
     state.name = state.profile?.fullName || state.profileName || state.name || user.displayName || user.email || "Learner";
     if (!state.start) state.start = Date.now();
-    localStorage.setItem(ownerKey, uid);
-    localStorage.setItem(ownKey, JSON.stringify(state));
-    sessionStorage.removeItem("fieldGuideLoggedOut");
+    safeSet(localStorage, ownerKey, uid);
+    try { localStorage.setItem(ownKey, JSON.stringify(state)); } catch (_) {}
+    safeRemove(sessionStorage, "fieldGuideLoggedOut");
     document.body.classList.remove("logged-out");
     document.getElementById("login")?.classList.remove("show");
     var emailLine = document.querySelector(".profile > div:nth-child(2) small");
@@ -46,12 +50,12 @@
   };
 
   window.deactivateFirebaseLearner = function (uid) {
-    var activeRaw = localStorage.getItem(stateKey);
-    if (uid && activeRaw) localStorage.setItem(stateKey + ":" + uid, activeRaw);
-    localStorage.removeItem(ownerKey);
+    var activeRaw = safeGet(localStorage, stateKey);
+    if (uid && activeRaw) safeSet(localStorage, stateKey + ":" + uid, activeRaw);
+    safeRemove(localStorage, ownerKey);
     state = blankState();
-    localStorage.setItem(stateKey, JSON.stringify(state));
-    sessionStorage.setItem("fieldGuideLoggedOut", "1");
+    safeSet(localStorage, stateKey, JSON.stringify(state));
+    safeSet(sessionStorage, "fieldGuideLoggedOut", "1");
     document.body.classList.add("logged-out");
     document.getElementById("login")?.classList.add("show");
     var input = document.getElementById("nameInput");

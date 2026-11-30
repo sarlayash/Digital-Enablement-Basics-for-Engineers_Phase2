@@ -265,10 +265,17 @@ service cloud.firestore {
 
     match /users/{userId}/notifications/{notificationId} {
       allow get, list: if isOwner(userId) || isAdmin();
-      allow create: if isAdmin()
+      allow create: if (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && notificationId.matches('^auto-[A-Za-z0-9_.:-]+$')
+            && request.resource.data.senderName == 'Mentor Kapil'
+          )
+        )
         && request.resource.data.uid == userId
         && request.resource.data.keys().hasOnly([
-          'uid', 'title', 'message', 'kind', 'senderName', 'createdAt'
+          'uid', 'title', 'message', 'kind', 'senderName', 'day', 'referenceTitle', 'referenceUrl', 'createdAt'
         ])
         && request.resource.data.keys().hasAll([
           'uid', 'title', 'message', 'kind', 'senderName', 'createdAt'
@@ -277,31 +284,49 @@ service cloud.firestore {
         && request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 2000
         && request.resource.data.kind is string && request.resource.data.kind.size() <= 80
         && request.resource.data.senderName is string && request.resource.data.senderName.size() <= 120
+        && (!('day' in request.resource.data) || request.resource.data.day == null || (request.resource.data.day is int && request.resource.data.day >= 0 && request.resource.data.day <= 4))
+        && (!('referenceTitle' in request.resource.data) || (request.resource.data.referenceTitle is string && request.resource.data.referenceTitle.size() <= 160))
+        && (!('referenceUrl' in request.resource.data) || (request.resource.data.referenceUrl is string && request.resource.data.referenceUrl.size() <= 500))
         && request.resource.data.createdAt is timestamp;
       allow update, delete: if false;
     }
 
     match /mail/{mailId} {
       allow get, list: if isAdmin();
-      allow create: if isAdmin()
+      allow create: if (
+          (
+            isAdmin()
+            && request.resource.data.to is string && request.resource.data.to.size() > 3 && request.resource.data.to.size() <= 254
+            && request.resource.data.source in ['digital-enablement-admin', 'digital-enablement-auto']
+          )
+          || (
+            signedIn()
+            && request.auth.token.email_verified == true
+            && request.resource.data.recipientUid == request.auth.uid
+            && request.resource.data.to == request.auth.token.email
+            && mailId.matches('^auto-' + request.auth.uid + '-[A-Za-z0-9_.:-]+$')
+            && request.resource.data.from == 'Mentor Kapil <kapilnarula27july@gmail.com>'
+            && request.resource.data.replyTo == 'kapilnarula27july@gmail.com'
+            && request.resource.data.source == 'digital-enablement-auto'
+          )
+        )
         && request.resource.data.keys().hasOnly([
-          'to', 'from', 'replyTo', 'recipientUid', 'source', 'createdAt', 'message'
+          'to', 'from', 'replyTo', 'recipientUid', 'source', 'eventType', 'createdAt', 'message'
         ])
         && request.resource.data.keys().hasAll([
           'to', 'recipientUid', 'source', 'createdAt', 'message'
         ])
-        && request.resource.data.to is string && request.resource.data.to.size() > 3 && request.resource.data.to.size() <= 254
         && (!('from' in request.resource.data) || request.resource.data.from == 'Mentor Kapil <kapilnarula27july@gmail.com>')
         && (!('replyTo' in request.resource.data) || request.resource.data.replyTo == 'kapilnarula27july@gmail.com')
+        && (!('eventType' in request.resource.data) || (request.resource.data.eventType is string && request.resource.data.eventType.size() <= 60))
         && request.resource.data.recipientUid is string
-        && request.resource.data.source == 'digital-enablement-admin'
         && request.resource.data.createdAt is timestamp
         && request.resource.data.message is map
         && request.resource.data.message.keys().hasOnly(['subject', 'text', 'html'])
         && request.resource.data.message.keys().hasAll(['subject', 'text'])
         && request.resource.data.message.subject is string && request.resource.data.message.subject.size() > 0 && request.resource.data.message.subject.size() <= 140
         && request.resource.data.message.text is string && request.resource.data.message.text.size() > 0 && request.resource.data.message.text.size() <= 2000
-        && (!('html' in request.resource.data.message) || (request.resource.data.message.html is string && request.resource.data.message.html.size() <= 12000));
+        && (!('html' in request.resource.data.message) || (request.resource.data.message.html is string && request.resource.data.message.html.size() <= 16000));
       allow update, delete: if false;
     }
   }

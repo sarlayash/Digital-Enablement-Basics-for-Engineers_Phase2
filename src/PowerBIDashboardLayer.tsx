@@ -41,12 +41,14 @@ interface LearnerState {
   wheel?: Record<string, { seen?: unknown[]; correct?: number }>;
   mockTests?: Record<string, { attempts?: AssessmentAttempt[]; xpAwarded?: boolean }>;
   finalAssessment?: { attempts?: AssessmentAttempt[]; passed?: boolean; xpAwarded?: boolean };
+  _legacyDayRecords?: Record<string, { preBest?: number; postBest?: number; completedSections?: number }>;
 }
 
 declare global {
   interface Window {
     openDay?: (day: number, refresh?: boolean) => void;
     firebaseGetDailyFeedback?: (day: number) => { contentRating?: number; deliveryRating?: number } | null;
+    firebaseGetDailyAttendance?: (day: number) => { punchedInAt?: unknown; punchedOutAt?: unknown } | null;
     firebaseIsAdmin?: boolean;
     portalIndiaNow?: (value?: number) => { dateKey: string; hour: number; minute: number; minutes: number };
   }
@@ -88,17 +90,20 @@ function computeModuleMetrics(state: LearnerState) {
     const wheel = state.wheel?.[key] || {};
     const mock = state.mockTests?.[key] || {};
     const fb = window.firebaseGetDailyFeedback?.(m.index);
+    const att = window.firebaseGetDailyAttendance?.(m.index);
     const hasFeedback =
       !!fb &&
       Number(fb.contentRating) >= 1 &&
       Number(fb.contentRating) <= 5 &&
       Number(fb.deliveryRating) >= 1 &&
       Number(fb.deliveryRating) <= 5;
+    const hasAttendance = !!att?.punchedInAt;
 
     const wheelSeen = Array.isArray(wheel.seen) ? wheel.seen.length : 0;
     const wheelDone = wheelSeen >= 25;
     const prePassed = !!assess.pre?.passed;
     const postPassed = !!assess.post?.passed;
+    const mockPassed = !!(mock.attempts || []).some((a) => !!a.passed);
 
     const completedCount = [
       !!sec.topics,
@@ -109,10 +114,18 @@ function computeModuleMetrics(state: LearnerState) {
       prePassed,
       postPassed,
       wheelDone,
+      hasFeedback,
     ].filter(Boolean).length;
 
-    const prePct = bestPercent(assess.pre, 50);
-    const postPct = bestPercent(assess.post, 50);
+    const legacyDay = state._legacyDayRecords?.[String(m.index + 1)];
+    const prePct = Math.max(
+      bestPercent(assess.pre, 50),
+      Math.min(100, Math.round(((Number(legacyDay?.preBest) || 0) / 50) * 100))
+    );
+    const postPct = Math.max(
+      bestPercent(assess.post, 50),
+      Math.min(100, Math.round(((Number(legacyDay?.postBest) || 0) / 50) * 100))
+    );
 
     const awardXp = state.dayAwards?.[key] ? 300 : 0;
     const assessXp = (Number(assess.pre?.xpEarned) || 0) + (Number(assess.post?.xpEarned) || 0);
@@ -134,6 +147,8 @@ function computeModuleMetrics(state: LearnerState) {
         wheel: wheelDone,
         feedback: hasFeedback,
       },
+      hasAttendance,
+      mockPassed,
       completedCount,
       wheelSeen,
       prePct,
@@ -233,20 +248,30 @@ export const PowerBIDashboardLayer: React.FC = () => {
   const totals = useMemo(() => {
     const completedModules = moduleRows.filter((r) => r.isComplete).length;
     const totalSectionsDone = moduleRows.reduce((s, r) => s + r.completedCount, 0);
+    const feedbackCount = moduleRows.filter((r) => r.sections.feedback).length;
+    const attendanceTodayCount = moduleRows.filter((r) => r.hasAttendance).length;
+    const mockPassedCount = moduleRows.filter((r) => r.mockPassed).length;
     const awardXp = moduleRows.reduce((s, r) => s + r.awardXp, 0);
     const assessXp = moduleRows.reduce((s, r) => s + r.assessXp, 0);
     const wheelXp = moduleRows.reduce((s, r) => s + r.wheelXp, 0);
     const bonusXp = moduleRows.reduce((s, r) => s + r.bonusXp, 0);
-    const completionPct = Math.round((totalSectionsDone / 40) * 100);
+    const trackedXp = awardXp + assessXp + wheelXp + bonusXp;
+    const reportedXp = Math.max(trackedXp, Number(state.xp) || 0);
+    const legacyXp = Math.max(0, reportedXp - trackedXp);
+    const completionPct = Math.round((totalSectionsDone / 45) * 100);
     return {
       completedModules,
       totalSectionsDone,
+      feedbackCount,
+      attendanceTodayCount,
+      mockPassedCount,
       completionPct,
       awardXp,
       assessXp,
       wheelXp,
       bonusXp,
-      reportedXp: Number(state.xp) || 0,
+      legacyXp,
+      reportedXp,
     };
   }, [moduleRows, state.xp]);
 
@@ -263,8 +288,8 @@ export const PowerBIDashboardLayer: React.FC = () => {
     const top = 16;
     const plotW = 576;
     const plotH = h - 54;
-    const maxVal = metricView === 'sections' ? 8 : metricView === 'scores' ? 100 : Math.max(400, ...moduleRows.map((r) => r.totalXp));
-    const ticks = metricView === 'sections' ? [0, 2, 4, 6, 8] : metricView === 'scores' ? [0, 25, 50, 75, 100] : [0, Math.round(maxVal * 0.25), Math.round(maxVal * 0.5), Math.round(maxVal * 0.75), maxVal];
+    const maxVal = metricView === 'sections' ? 9 : metricView === 'scores' ? 100 : Math.max(400, ...moduleRows.map((r) => r.totalXp));
+    const ticks = metricView === 'sections' ? [0, 3, 6, 9] : metricView === 'scores' ? [0, 25, 50, 75, 100] : [0, Math.round(maxVal * 0.25), Math.round(maxVal * 0.5), Math.round(maxVal * 0.75), maxVal];
     const groupW = plotW / moduleRows.length;
 
     return (
@@ -384,7 +409,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
                 >
                   <title>
                     {metricView === 'sections'
-                      ? `${row.full}: ${row.completedCount} of 8 sections completed`
+                      ? `${row.full}: ${row.completedCount} of 9 sections completed`
                       : `${row.full}: ${row.totalXp} XP earned`}
                   </title>
                 </rect>
@@ -396,7 +421,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
                   fontSize="10"
                   fontFamily="DM Mono, monospace"
                 >
-                  {metricView === 'sections' ? `${value}/8` : value}
+                  {metricView === 'sections' ? `${value}/9` : value}
                 </text>
                 <text
                   x={gx + groupW / 2}
@@ -434,7 +459,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
                 </span>
                 <span className="pbi-legend-item">
                   <i className="pbi-legend-swatch" style={{ background: 'var(--pbi-teal)' }} />
-                  Module Completed (8/8)
+                  Module Completed (9/9)
                 </span>
               </>
             ) : (
@@ -446,7 +471,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
           </div>
           <span className="text-xs text-[var(--pbi-muted)] pbi-num">
             {hoveredIndex !== null
-              ? `${moduleRows[hoveredIndex].full} · ${moduleRows[hoveredIndex].completedCount}/8 sections · ${moduleRows[hoveredIndex].totalXp} XP`
+              ? `${moduleRows[hoveredIndex].full} · ${moduleRows[hoveredIndex].completedCount}/9 sections · ${moduleRows[hoveredIndex].totalXp} XP`
               : 'Click any module bar to drill into lesson'}
           </span>
         </div>
@@ -465,6 +490,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
       { label: 'Pre & Post Tests', value: totals.assessXp, color: 'var(--pbi-cobalt)' },
       { label: 'Spin Wheel', value: totals.wheelXp, color: 'var(--pbi-gold)' },
       { label: 'Mock & Final', value: totals.bonusXp, color: 'var(--pbi-violet)' },
+      ...(totals.legacyXp > 0 ? [{ label: 'Prior Synced XP', value: totals.legacyXp, color: '#64748b' }] : []),
     ];
 
     return (
@@ -490,7 +516,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
               {pct}%
             </strong>
             <span className="text-[11px] text-[var(--pbi-muted)] pbi-num">
-              {totals.totalSectionsDone} / 40 tasks
+              {totals.totalSectionsDone} / 45 tasks
             </span>
           </div>
         </div>
@@ -568,7 +594,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
                   );
                 })}
                 <td className="font-mono pbi-num font-bold text-[var(--pbi-ink)]">
-                  {row.completedCount} / 8
+                  {row.completedCount} / 9
                 </td>
               </tr>
             ))}
@@ -648,7 +674,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
                 <div className="pbi-segmented" role="group" aria-label="Switch primary visual metric">
                   {(
                     [
-                      ['sections', 'Sections (0–8)'],
+                      ['sections', 'Sections (0–9)'],
                       ['scores', 'Pre vs Post %'],
                       ['xp', 'Module XP'],
                     ] as Array<[MetricView, string]>
@@ -694,7 +720,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
                   <h3 className="pbi-tile-title">Module mastery &amp; assessment telemetry</h3>
                   <p className="pbi-tile-sub">
                     {metricView === 'sections'
-                      ? 'Completed sections per module (8 required steps)'
+                      ? 'Completed sections per module (9 required steps)'
                       : metricView === 'scores'
                         ? 'Best Pre-Assessment vs. Post-Assessment score (%)'
                         : 'XP earned across modules, assessments, and wheel'}
@@ -720,7 +746,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
                 <div>
                   <h3 className="pbi-tile-title">Sprint readiness &amp; XP composition</h3>
                   <p className="pbi-tile-sub">
-                    {totals.completedModules} of 5 modules finished · {totals.reportedXp} total XP
+                    {totals.completedModules} of 5 modules · {totals.reportedXp} XP · {totals.feedbackCount}/5 feedback · {totals.mockPassedCount}/5 mocks
                   </p>
                 </div>
                 <div className="pbi-tile-actions">
@@ -749,7 +775,7 @@ export const PowerBIDashboardLayer: React.FC = () => {
                 <div className="pbi-tile-actions">
                   <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--pbi-muted)] mr-1">
                     <BarChart3 className="w-3.5 h-3.5" />
-                    {totals.totalSectionsDone}/40 core
+                    {totals.totalSectionsDone}/45 tasks
                   </span>
                   <button
                     type="button"

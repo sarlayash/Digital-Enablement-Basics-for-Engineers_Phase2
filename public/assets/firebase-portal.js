@@ -473,10 +473,19 @@ window.addEventListener("course:notification", event => {
   if (!item.title || !item.message) return;
   addGeneratedNotification(item);
 });
+function mergedNotificationItems() {
+  const byId = new Map();
+  [...generatedNotifications, ...myNotifications].forEach((item, index) => {
+    if (!item?.title || !item?.message) return;
+    const key = String(item.id || ("local-" + index + "-" + item.title));
+    byId.set(key, { ...item, id: key });
+  });
+  return Array.from(byId.values()).sort((a, b) => (dateValue(b.createdAt)?.getTime() || 0) - (dateValue(a.createdAt)?.getTime() || 0));
+}
 function updateNotificationBadge() {
   const badge = document.getElementById("notificationNavCount");
   if (!badge) return;
-  const count = myNotifications.length + generatedNotifications.length;
+  const count = mergedNotificationItems().length;
   badge.hidden = count === 0;
   badge.textContent = count > 99 ? "99+" : String(count);
 }
@@ -493,12 +502,12 @@ function notificationLink(item) {
 function renderNotificationsPanel() {
   const root = document.getElementById("firebaseNotificationsPanel");
   if (!root) return;
-  const items = [...myNotifications, ...generatedNotifications].sort((a, b) => (dateValue(b.createdAt)?.getTime() || 0) - (dateValue(a.createdAt)?.getTime() || 0));
-  const cards = items.map(item => `<article class="firebase-notification"><div class="firebase-notification-head"><div><span class="eyebrow" style="color:#5368c9">${escapeHTML(String(item.kind || "Course notification").toUpperCase())}</span><h3>${escapeHTML(item.title || "Course notification")}</h3></div><time>${escapeHTML(formatDate(item.createdAt))}</time></div><p>${escapeHTML(item.message || "")}</p>${notificationLink(item)}</article>`).join("");
+  const items = mergedNotificationItems();
+  const cards = items.map(item => `<article class="firebase-notification"><div class="firebase-notification-head"><div><span class="eyebrow" style="color:#5368c9">${escapeHTML(String(item.kind || "Course notification").toUpperCase())}${item.senderName ? " · FROM " + escapeHTML(String(item.senderName).toUpperCase()) : " · FROM MENTOR KAPIL"}</span><h3>${escapeHTML(item.title || "Course notification")}</h3></div><time>${escapeHTML(formatDate(item.createdAt))}</time></div><p>${escapeHTML(item.message || "")}</p>${notificationLink(item)}</article>`).join("");
   const emptyState = currentUser
     ? '<section class="panel"><p>No notifications yet. New messages and daily actions will appear here and sync with your Google account.</p></section>'
     : '<section class="panel"><p>This profile is saved on this browser, so course reminders are not linked to an account yet. Connect Google to carry your notifications and progress across devices.</p><button class="action secondary" id="notificationsGoogleSignIn" type="button">Sign in with Google to sync notifications across devices</button></section>';
-  root.innerHTML = `<header class="firebase-notifications-head"><div><span class="eyebrow" style="color:#5368c9">MY NOTIFICATIONS &amp; ACTIONS</span><h1 id="firebaseNotificationsTitle">My Notifications and Actions Section</h1><p>Daily welcome, learning reminders, assessment scores, downloads, and course references.</p></div><span class="firebase-live-indicator">${currentUser ? "DAILY REMINDERS ACTIVE" : "ACCOUNT SYNC NEEDED"}</span></header><div class="firebase-notification-list">${cards || emptyState}</div>`;
+  root.innerHTML = `<header class="firebase-notifications-head"><div><span class="eyebrow" style="color:#5368c9">MY NOTIFICATIONS &amp; ACTIONS</span><h1 id="firebaseNotificationsTitle">My Notifications and Actions Section</h1><p>Automated reminders, module completions, certificate updates, appreciation notes, and messages from Mentor Kapil (kapilnarula27july@gmail.com).</p></div><span class="firebase-live-indicator">${currentUser ? "DAILY REMINDERS ACTIVE" : "ACCOUNT SYNC NEEDED"}</span></header><div class="firebase-notification-list">${cards || emptyState}</div>`;
   document.getElementById("notificationsGoogleSignIn")?.addEventListener("click", () => window.firebaseOpenGoogleSignIn?.());
 }
 
@@ -793,6 +802,7 @@ function applyLearnerProgress(progress) {
     }
   }
   finally { window.firebaseProgressHydrating = wasHydrating; }
+  try { window.dispatchEvent(new CustomEvent("pbi:state-updated")); } catch (_) {}
   try { latestState = JSON.parse(JSON.stringify(active)); }
   catch { latestState = active; }
 }
@@ -975,7 +985,7 @@ function queueProgress(state) {
   if (!currentUser || !cloudReady) return;
   try { latestState = JSON.parse(JSON.stringify(state)); } catch { latestState = state; }
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => { syncTimer = 0; syncNow(false); }, 650);
+  syncTimer = setTimeout(() => { syncTimer = 0; syncNow(false); }, 450);
 }
 window.firebaseFlushLearnerProgress = async state => {
   if (!currentUser || !cloudReady || !state) return false;
@@ -995,16 +1005,19 @@ function formatDate(value) {
 }
 
 
+const PORTAL_PUBLIC_URL = "https://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers_Phase2/";
+const MODULE_NAMES = ["Cloud Computing", "Security & Industry 5.0", "AI & Generative AI", "IoT & Blockchain", "Immersive & Future Tech"];
+
 const COURSE_EMAIL_TEMPLATES = Object.freeze({
   welcome: {
     kind: "Welcome",
     subject: "Welcome to Digital Enablement Basics for Engineers | Phase 2",
-    text: "Hello {{learner_name}},\n\nWelcome to Phase 2 of Digital Enablement Basics for Engineers. We are glad to have you with us.\n\nOver five learning modules, you will explore cloud computing, information security, artificial intelligence, connected technologies, and future engineering applications. The portal is open daily from 8:00 AM to 8:00 PM IST. Complete the nine activities for each day to earn XP and your daily badge; completing all five modules unlocks your course certificate.\n\nStart or continue your learning here:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers/\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
+    text: "Hello {{learner_name}},\n\nWelcome to Phase 2 of Digital Enablement Basics for Engineers. We are glad to have you with us.\n\nOver five learning modules, you will explore cloud computing, information security, artificial intelligence, connected technologies, and future engineering applications. The portal is open daily from 8:00 AM to 8:00 PM IST. Complete the nine activities for each day to earn XP and your daily badge; completing all five modules unlocks your course certificate.\n\nStart or continue your learning here:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers_Phase2/\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
   },
   completion: {
     kind: "Completion",
     subject: "Congratulations, {{learner_name}} — You completed Phase 2",
-    text: "Hello {{learner_name}},\n\nCongratulations on completing the five-module Digital Enablement Basics for Engineers programme. Your commitment to learning across cloud, security, AI, connected technologies, and future engineering applications is appreciated.\n\nYour course record shows {{completed_days}} of 5 modules completed and {{xp}} XP earned. Your certificate is ready in the learner portal. Sign in, open Certificate, and choose Print / Save certificate to download or save it as a PDF.\n\nOpen the learner portal:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers/\n\nWell done, and best wishes for applying these skills in your engineering work.\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
+    text: "Hello {{learner_name}},\n\nCongratulations on completing the five-module Digital Enablement Basics for Engineers programme. Your commitment to learning across cloud, security, AI, connected technologies, and future engineering applications is appreciated.\n\nYour course record shows {{completed_days}} of 5 modules completed and {{xp}} XP earned. Your certificate is ready in the learner portal. Sign in, open Certificate, and choose Print / Save certificate to download or save it as a PDF.\n\nOpen the learner portal:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers_Phase2/\n\nWell done, and best wishes for applying these skills in your engineering work.\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
   },
   appreciation: {
     kind: "Appreciation",
@@ -1014,7 +1027,7 @@ const COURSE_EMAIL_TEMPLATES = Object.freeze({
   certificate: {
     kind: "Certificate",
     subject: "Your Digital Enablement certificate is ready, {{learner_name}}",
-    text: "Hello {{learner_name}},\n\nCongratulations on completing the programme. Your Digital Enablement Basics for Engineers certificate is ready in the learner portal.\n\nYour course record shows {{completed_days}} of 5 modules completed and {{xp}} XP earned. Sign in to the portal, open Certificate, and choose Print / Save certificate to download or save your certificate as a PDF.\n\nOpen the learner portal:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers/\n\nCongratulations on your achievement.\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
+    text: "Hello {{learner_name}},\n\nCongratulations on completing the programme. Your Digital Enablement Basics for Engineers certificate is ready in the learner portal.\n\nYour course record shows {{completed_days}} of 5 modules completed and {{xp}} XP earned. Sign in to the portal, open Certificate, and choose Print / Save certificate to download or save your certificate as a PDF.\n\nOpen the learner portal:\nhttps://sarlayash.github.io/Digital-Enablement-Basics-for-Engineers_Phase2/\n\nCongratulations on your achievement.\n\nWarm regards,\nMentor Kapil\nCourse Mentor\nDigital Enablement Basics for Engineers\nkapilnarula27july@gmail.com"
   },
   lor: {
     kind: "Letter of recommendation",
@@ -1033,12 +1046,446 @@ function personalizeCourseEmail(value, recipient) {
     .replace(/{{xp}}/g, String(Number(recipient?.xp) || 0));
 }
 
-function brandedEmailHtml(subject, text) {
+function brandedEmailHtml(subject, text, meta = {}) {
+  const badgeText = String(meta?.badgeText || "Course Update").trim();
+  const stats = Array.isArray(meta?.stats) ? meta.stats.filter(item => item && item.label) : [];
+  const ctaLabel = String(meta?.ctaLabel || "Open Learner Portal →");
+  const ctaUrl = /^https:\/\//i.test(String(meta?.ctaUrl || "")) ? String(meta.ctaUrl) : PORTAL_PUBLIC_URL;
   const paragraphs = String(text || "").split(/\n\s*\n/).filter(Boolean).map(part => {
     const safe = escapeHTML(part).replace(/\n/g, "<br>").replace(/(https:\/\/[^\s<]+)/g, url => '<a href="' + url + '" style="color:#3159e8;text-decoration:underline">' + url + "</a>");
-    return '<p style="margin:0 0 18px;color:#33415b;font:15px/1.7 Arial,sans-serif">' + safe + "</p>";
+    return '<p style="margin:0 0 15px;color:#33415b;font:14px/1.68 Arial,sans-serif">' + safe + "</p>";
   }).join("");
-  return '<!doctype html><html><body style="margin:0;background:#f3f5f8;padding:28px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #e4e8ef;border-radius:14px;overflow:hidden"><tr><td style="background:#101a35;padding:26px 32px;border-bottom:5px solid #cfaa56"><div style="color:#fff;font:700 12px/1.5 Arial,sans-serif;letter-spacing:1px;text-transform:uppercase">Digital Enablement Basics for Engineers</div><div style="color:#dbe3f5;font:13px/1.5 Arial,sans-serif;margin-top:5px">Phase 2 · Galgotias University · L&amp;T EduTech</div></td></tr><tr><td style="padding:32px">' + paragraphs + '</td></tr><tr><td style="background:#f8f9fb;border-top:1px solid #e6e9ef;padding:17px 32px;color:#6d7890;font:11px/1.6 Arial,sans-serif">Mentor Kapil · Course Mentor<br>kapilnarula27july@gmail.com</td></tr></table></body></html>';
+  const statsStrip = stats.length ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:18px 0 20px;border-collapse:separate;border-spacing:8px 0"><tr>' + stats.map(s => '<td style="background:#f6f8fc;border:1px solid #e3e8f2;border-radius:10px;padding:10px 12px;text-align:center"><div style="color:#69758d;font:700 10px/1.3 Arial,sans-serif;text-transform:uppercase;letter-spacing:.6px">' + escapeHTML(s.label) + '</div><div style="color:#152544;font:800 16px/1.3 Arial,sans-serif;margin-top:4px">' + escapeHTML(String(s.value ?? "—")) + '</div></td>').join("") + "</tr></table>" : "";
+  return '<!doctype html><html><body style="margin:0;background:#f3f5f8;padding:24px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:660px;margin:0 auto;background:#fff;border:1px solid #e4e8ef;border-radius:14px;overflow:hidden"><tr><td style="background:#101a35;padding:24px 28px;border-bottom:4px solid #cfaa56"><div style="display:inline-block;padding:4px 9px;border-radius:99px;background:#ffffff1a;color:#f2d282;font:700 10px/1.3 Arial,sans-serif;letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px">' + escapeHTML(badgeText) + '</div><div style="color:#fff;font:700 13px/1.4 Arial,sans-serif;letter-spacing:.8px;text-transform:uppercase">Digital Enablement Basics for Engineers</div><div style="color:#dbe3f5;font:12px/1.5 Arial,sans-serif;margin-top:4px">Phase 2 · Galgotias University · L&amp;T EduTech</div></td></tr><tr><td style="padding:26px 28px"><h2 style="margin:0 0 16px;color:#142241;font:700 18px/1.35 Arial,sans-serif">' + escapeHTML(subject || "") + "</h2>" + statsStrip + paragraphs + '<div style="margin-top:20px"><a href="' + escapeHTML(ctaUrl) + '" style="display:inline-block;background:#162a56;color:#fff;text-decoration:none;font:700 13px/1 Arial,sans-serif;padding:12px 20px;border-radius:9px">' + escapeHTML(ctaLabel) + '</a></div></td></tr><tr><td style="background:#f8f9fb;border-top:1px solid #e6e9ef;padding:16px 28px;color:#6d7890;font:11px/1.6 Arial,sans-serif"><strong>Mentor Kapil</strong> · Course Administrator · Digital Enablement Basics for Engineers<br>Email: <a href="mailto:kapilnarula27july@gmail.com" style="color:#4b63b8">kapilnarula27july@gmail.com</a> · Portal hours: 8:00 AM – 8:00 PM IST</td></tr></table></body></html>';
+}
+
+function autoCommsCacheKey(uid) { return "fieldGuideAutoComms:" + uid; }
+function readAutoCommsCache(uid) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(autoCommsCacheKey(uid)) || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch (_) { return {}; }
+}
+function writeAutoCommsCache(uid, map) {
+  try { localStorage.setItem(autoCommsCacheKey(uid), JSON.stringify(map || {})); } catch (_) {}
+}
+function pruneAutoCommsMap(map) {
+  const entries = Object.entries(map || {});
+  if (entries.length <= 150) return map || {};
+  const permanent = entries.filter(([k]) => !/-(daily-reminder|thankyou)-\d{4}-\d{2}-\d{2}$/.test(k));
+  const dated = entries.filter(([k]) => /-(daily-reminder|thankyou)-\d{4}-\d{2}-\d{2}$/.test(k)).slice(-60);
+  return Object.fromEntries([...permanent.slice(-90), ...dated]);
+}
+
+function buildPendingTaskSummary(state, feedbackMap = {}, dayRecordsMap = {}) {
+  const pending = [];
+  for (let day = 0; day < 5; day++) {
+    const legacyRec = dayRecordsMap[day + 1] || state?._legacyDayRecords?.[day + 1] || {};
+    const awardDone = !!state?.dayAwards?.[day] || (state?.done || []).includes(day) || !!legacyRec.dayComplete;
+    if (awardDone) {
+      if (!(state?.badgeDownloads || []).includes(day)) {
+        pending.push("Module " + (day + 1) + ": Download your " + MODULE_NAMES[day] + " badge");
+      }
+      if (!(state?.certificateDownloads || []).includes(day)) {
+        pending.push("Module " + (day + 1) + ": Download your daily certificate");
+      }
+      continue;
+    }
+    const sec = state?.dailySections?.[day] || {};
+    const assess = state?.assessments?.[day] || {};
+    const fb = feedbackMap["day-" + (day + 1)];
+    const hasFb = !!(fb && Number(fb.contentRating) >= 1 && Number(fb.deliveryRating) >= 1) || (Number(legacyRec.completedSections) || 0) >= 8;
+    const preDone = !!assess.pre?.passed || !!legacyRec.prePassed;
+    const postDone = !!assess.post?.passed || !!legacyRec.postPassed;
+    const wheelDone = (state?.wheel?.[day]?.seen || []).length >= 25 || (Number(legacyRec.wheelQuestions) || 0) >= 25;
+    const missing = [];
+    if (!sec.topics && !(Number(legacyRec.completedSections) >= 5)) missing.push("topics");
+    if (!sec.simulator && !(Number(legacyRec.completedSections) >= 5)) missing.push("simulator");
+    if (!sec.notes && !String(state?.notes?.[day] || "").trim() && !legacyRec.notesSaved) missing.push("notes");
+    if (!sec.placement && !(Number(legacyRec.completedSections) >= 5)) missing.push("placement tips");
+    if (!sec.assignment && !String(state?.answers?.[day] || "").trim() && !legacyRec.assignmentSubmitted) missing.push("assignment");
+    if (!preDone) missing.push("pre-assessment");
+    if (!postDone) missing.push("post-assessment");
+    if (!wheelDone) missing.push("25 spin-wheel questions");
+    if (!hasFb) missing.push("module feedback");
+    if (missing.length) {
+      pending.push("Module " + (day + 1) + " (" + MODULE_NAMES[day] + "): Complete " + missing.slice(0, 4).join(", ") + (missing.length > 4 ? " + " + (missing.length - 4) + " more" : ""));
+    }
+  }
+  const doneCount = Array.from({ length: 5 }, (_, d) => !!state?.dayAwards?.[d] || (state?.done || []).includes(d) || !!dayRecordsMap[d + 1]?.dayComplete).filter(Boolean).length;
+  const finalPassed = !!state?.finalAssessment?.passed || !!dayRecordsMap[5]?.finalPassed;
+  if (doneCount >= 5 && !finalPassed) {
+    pending.push("Final 25-Question Assessment: Complete to unlock your official course certificate");
+  } else if (doneCount >= 5 && finalPassed && !(state?.certificateDownloads || []).includes("course")) {
+    pending.push("Course Certificate: Open Certificate and print/download your Phase 2 credential");
+  }
+  return { pending, doneCount, finalPassed };
+}
+
+function buildLearnerAutomatedEvents(uid, learnerName, learnerEmail, state, feedbackMap = {}, dayRecordsMap = {}) {
+  const safeName = String(learnerName || learnerEmail?.split("@")[0] || "Learner").trim() || "Learner";
+  const dateKey = localSessionDate();
+  const xp = Math.max(0, Math.floor(Number(state?.xp) || 0));
+  const { pending, doneCount, finalPassed } = buildPendingTaskSummary(state, feedbackMap, dayRecordsMap);
+  const events = [];
+
+  for (let day = 0; day < 5; day++) {
+    const modRec = dayRecordsMap[day + 1] || state?._legacyDayRecords?.[day + 1] || {};
+    const isComplete = !!state?.dayAwards?.[day] || (state?.done || []).includes(day) || !!modRec.dayComplete;
+    if (!isComplete) continue;
+
+    events.push({
+      id: `auto-${uid}-module-${day + 1}-complete`,
+      eventType: "module-completion",
+      kind: "Module completion",
+      badgeText: `MODULE 0${day + 1} COMPLETED`,
+      day,
+      referenceTitle: DAILY_REFERENCE_LINKS[day].title,
+      referenceUrl: DAILY_REFERENCE_LINKS[day].url,
+      subject: `Module ${day + 1} Completed: ${MODULE_NAMES[day]} — Digital Enablement`,
+      text: `Hello ${safeName},\n\nCongratulations on completing Module ${day + 1}: ${MODULE_NAMES[day]}!\n\nYou finished all required learning sections and unlocked your Module ${day + 1} badge and daily certificate. Your cumulative sprint record now shows ${doneCount} of 5 modules completed and ${xp} XP earned.\n\n${doneCount < 5 ? `Next up: continue to Module ${day + 2} (${MODULE_NAMES[day + 1]}) during the 8:00 AM – 8:00 PM IST learning window.` : "All 5 learning modules are complete! Finish your 25-question Final Assessment in Module 5 to unlock your official Phase 2 course certificate."}\n\nOpen your portal:\n${PORTAL_PUBLIC_URL}\n\nWarm regards,\nMentor Kapil\nkapilnarula27july@gmail.com`,
+      noticeMessage: `Congratulations, ${safeName}! You completed Module ${day + 1} (${MODULE_NAMES[day]}). Your record stands at ${doneCount}/5 modules and ${xp} XP.`,
+      stats: [{ label: "Module", value: `${day + 1} / 5` }, { label: "Completed", value: `${doneCount} / 5` }, { label: "Total XP", value: `${xp} XP` }],
+      ctaLabel: doneCount < 5 ? "Continue Next Module →" : "Open Certificate & Final Test →"
+    });
+
+    events.push({
+      id: `auto-${uid}-cert-m${day + 1}`,
+      eventType: "certificate-issuance",
+      kind: "Certificate",
+      badgeText: `MODULE 0${day + 1} CREDENTIAL ISSUED`,
+      day,
+      referenceTitle: DAILY_REFERENCE_LINKS[day].title,
+      referenceUrl: DAILY_REFERENCE_LINKS[day].url,
+      subject: `Your Module ${day + 1} Certificate is Issued — Digital Enablement Phase 2`,
+      text: `Hello ${safeName},\n\nYour Module ${day + 1} (${MODULE_NAMES[day]}) Daily Certificate and Badge have officially been issued in the portal.\n\nVisit the Certificate & Award area inside Module ${day + 1} or click Certificate in the navigation sidebar to download high-resolution PNG or PDF copies.\n\nPortal link:\n${PORTAL_PUBLIC_URL}\n\nWarm regards,\nMentor Kapil\nkapilnarula27july@gmail.com`,
+      noticeMessage: `Your Module ${day + 1} (${MODULE_NAMES[day]}) certificate and badge are issued and ready to download as PNG or PDF.`,
+      stats: [{ label: "Credential", value: `Module ${day + 1}` }, { label: "Total XP", value: `${xp} XP` }, { label: "Format", value: "PNG & PDF" }],
+      ctaLabel: "Download Module Certificate →"
+    });
+
+    const postBest = Math.max(
+      Number(modRec.postBest) || 0,
+      ...(state?.assessments?.[day]?.post?.attempts || []).map(a => Number(a.score) || 0)
+    );
+    if (postBest >= 43) {
+      events.push({
+        id: `auto-${uid}-appreciation-excellence-m${day + 1}`,
+        eventType: "appreciation",
+        kind: "Appreciation",
+        badgeText: "EXCELLENCE APPRECIATION",
+        day,
+        referenceTitle: DAILY_REFERENCE_LINKS[day].title,
+        referenceUrl: DAILY_REFERENCE_LINKS[day].url,
+        subject: `Appreciation from Mentor Kapil: High Mastery in Module ${day + 1}`,
+        text: `Hello ${safeName},\n\nWell done on scoring ${postBest} / 50 (${Math.round(postBest / 50 * 100)}%) in the Module ${day + 1} (${MODULE_NAMES[day]}) post-assessment!\n\nYour careful study, verified reasoning, and attention to engineering fundamentals stand out. Keep applying this same rigor across the remaining modules.\n\nWith appreciation,\nMentor Kapil\nkapilnarula27july@gmail.com`,
+        noticeMessage: `Mentor Kapil recognizes your strong Module ${day + 1} score (${postBest}/50). Keep up the focused engineering practice!`,
+        stats: [{ label: "Post Score", value: `${postBest} / 50` }, { label: "Accuracy", value: `${Math.round(postBest / 50 * 100)}%` }, { label: "Total XP", value: `${xp} XP` }],
+        ctaLabel: "View My Progress →"
+      });
+    }
+  }
+
+  if (doneCount >= 3) {
+    events.push({
+      id: `auto-${uid}-appreciation-sprint`,
+      eventType: "appreciation",
+      kind: "Appreciation",
+      badgeText: "SPRINT MOMENTUM",
+      day: Math.min(4, doneCount - 1),
+      subject: `Appreciation from Mentor Kapil: ${doneCount} of 5 Modules Completed`,
+      text: `Hello ${safeName},\n\nThank you for your consistent dedication across Digital Enablement Basics for Engineers, Phase 2. Reaching ${doneCount} of 5 completed modules with ${xp} XP demonstrates strong momentum and discipline.\n\nKeep going — your full five-module completion certificate is well within reach.\n\nWith appreciation,\nMentor Kapil\nkapilnarula27july@gmail.com`,
+      noticeMessage: `Thank you for your strong sprint consistency (${doneCount}/5 modules completed, ${xp} XP). Keep building momentum!`,
+      stats: [{ label: "Modules", value: `${doneCount} / 5` }, { label: "Total XP", value: `${xp} XP` }],
+      ctaLabel: "Continue Sprint →"
+    });
+  }
+
+  if (doneCount >= 5) {
+    events.push({
+      id: `auto-${uid}-appreciation-graduation`,
+      eventType: "appreciation",
+      kind: "Appreciation",
+      badgeText: "PROGRAMME APPRECIATION",
+      day: 4,
+      subject: `Sincere Appreciation: Completing All 5 Modules of Phase 2`,
+      text: `Hello ${safeName},\n\nSincere appreciation for completing all five modules of Digital Enablement Basics for Engineers (${xp} XP earned across Cloud, Security, AI, IoT/Blockchain, and Future Tech).\n\nYour questions, practice reflections, and commitment make this cohort stronger. Continue applying these engineering skills with clarity and curiosity.\n\nWarm regards,\nMentor Kapil\nkapilnarula27july@gmail.com`,
+      noticeMessage: `All 5 modules finished (${xp} XP)! Mentor Kapil appreciates your dedication across the entire Phase 2 engineering sprint.`,
+      stats: [{ label: "Modules", value: "5 / 5" }, { label: "Total XP", value: `${xp} XP` }],
+      ctaLabel: "Open Course Summary →"
+    });
+  }
+
+  if (doneCount >= 5 && finalPassed) {
+    events.push({
+      id: `auto-${uid}-cert-course`,
+      eventType: "certificate-issuance",
+      kind: "Certificate",
+      badgeText: "OFFICIAL COURSE CERTIFICATE ISSUED",
+      day: 4,
+      referenceTitle: DAILY_REFERENCE_LINKS[4].title,
+      referenceUrl: DAILY_REFERENCE_LINKS[4].url,
+      subject: `Official Course Certificate Issued — Digital Enablement Phase 2`,
+      text: `Hello ${safeName},\n\nCongratulations on graduating from Digital Enablement Basics for Engineers, Phase 2! You have completed all 5 modules and passed the comprehensive Final Assessment (${xp} XP earned).\n\nYour official Course Completion Certificate is now issued in the portal. Sign in, open the Certificate tab, and choose Print / Save certificate to save your PDF or PNG credential.\n\nOpen your certificate:\n${PORTAL_PUBLIC_URL}\n\nCongratulations on your achievement!\n\nWarm regards,\nMentor Kapil\nkapilnarula27july@gmail.com`,
+      noticeMessage: `Congratulations! Your official 5-module Course Certificate is issued (${xp} XP). Open Certificate to save your PNG or PDF.`,
+      stats: [{ label: "Status", value: "Graduated" }, { label: "Modules", value: "5 / 5" }, { label: "Total XP", value: `${xp} XP` }],
+      ctaLabel: "Print / Save Course Certificate →"
+    });
+  }
+
+  events.push({
+    id: `auto-${uid}-thankyou-${dateKey}`,
+    eventType: "thank-you",
+    kind: "Thank you",
+    badgeText: `DAILY THANK YOU · ${dateKey}`,
+    day: Math.min(4, doneCount),
+    subject: `Thank You for Learning Today (${dateKey}) — Digital Enablement`,
+    text: `Hello ${safeName},\n\nThank you for showing up and investing in your engineering growth today. Every topic explored, practice simulation, assessment attempt, and feedback reflection moves you forward.\n\nYour live progress stands at ${doneCount} of 5 modules completed and ${xp} XP earned.\n\nKeep your notes and takeaways close:\n${PORTAL_PUBLIC_URL}\n\nWith gratitude,\nMentor Kapil\nkapilnarula27july@gmail.com`,
+    noticeMessage: `Thank you for learning today (${dateKey}). Current progress: ${doneCount}/5 modules and ${xp} XP.`,
+    stats: [{ label: "Modules", value: `${doneCount} / 5` }, { label: "Total XP", value: `${xp} XP` }],
+    ctaLabel: "Resume Learning →"
+  });
+
+  if (pending.length) {
+    const bulletText = pending.slice(0, 6).map(item => "• " + item).join("\n");
+    const extraCount = pending.length > 6 ? `\n(+ ${pending.length - 6} additional items in your portal checklist)` : "";
+    events.push({
+      id: `auto-${uid}-daily-reminder-${dateKey}`,
+      eventType: "daily-reminder",
+      kind: "Reminder",
+      badgeText: `DAILY PENDING TASKS · ${dateKey}`,
+      day: Math.min(4, doneCount),
+      subject: `Daily Learning Reminder (${dateKey}): ${pending.length} Task${pending.length === 1 ? "" : "s"} Pending`,
+      text: `Hello ${safeName},\n\nHere is your automated daily reminder of pending learning tasks in Digital Enablement Basics for Engineers (Portal window: 8:00 AM – 8:00 PM IST):\n\n${bulletText}${extraCount}\n\nComplete each module's 9 checklist sections to unlock your XP, daily badge, and course certificate:\n${PORTAL_PUBLIC_URL}\n\nWarm regards,\nMentor Kapil\nkapilnarula27july@gmail.com`,
+      noticeMessage: `Daily pending tasks (${dateKey}): ${pending.slice(0, 3).join(" · ")}${pending.length > 3 ? ` (+${pending.length - 3} more)` : ""}`,
+      stats: [{ label: "Pending Tasks", value: pending.length }, { label: "Modules Done", value: `${doneCount} / 5` }, { label: "Window", value: "8 AM–8 PM IST" }],
+      ctaLabel: "Complete Pending Tasks →"
+    });
+  }
+
+  return events;
+}
+
+let autoSyncCommsInFlight = Promise.resolve();
+function syncAutomatedLearnerCommunications(user, stateSnapshot) {
+  if (!user?.uid || !cloudReady || !db || !window.firebaseSetDoc || window.firebaseIsAdmin) return Promise.resolve(0);
+  const run = autoSyncCommsInFlight.catch(() => 0).then(async () => {
+    if (currentUser?.uid !== user.uid || !cloudReady || !db) return 0;
+    const state = stateSnapshot || activeLearnerState() || {};
+    state.autoCommsSent = state.autoCommsSent && typeof state.autoCommsSent === "object" ? state.autoCommsSent : {};
+    const cached = readAutoCommsCache(user.uid);
+    const learnerName = String(state?.profile?.fullName || state?.profileName || state?.name || user.displayName || user.email || "Learner").trim();
+    const events = buildLearnerAutomatedEvents(user.uid, learnerName, user.email || "", state, myFeedback, state._legacyDayRecords || {});
+    const pendingEvents = events.filter(ev => !state.autoCommsSent[ev.id] && !cached[ev.id]);
+    if (!pendingEvents.length) return 0;
+
+    let dispatched = 0;
+    const canEmail = !!user.email && user.emailVerified !== false;
+    for (const ev of pendingEvents) {
+      if (currentUser?.uid !== user.uid) break;
+      const noticeRef = window.firebaseDoc(db, "users", user.uid, "notifications", ev.id);
+      let noticeExists = myNotifications.some(n => n.id === ev.id);
+      if (!noticeExists && window.firebaseGetDoc) {
+        try {
+          const snap = await window.firebaseGetDoc(noticeRef);
+          noticeExists = snap.exists();
+        } catch (_) {}
+      }
+      if (noticeExists) {
+        state.autoCommsSent[ev.id] = state.autoCommsSent[ev.id] || new Date().toISOString();
+        cached[ev.id] = state.autoCommsSent[ev.id];
+        continue;
+      }
+
+      const noticePayload = {
+        uid: user.uid,
+        title: String(ev.subject || "").slice(0, 140),
+        message: String(ev.noticeMessage || ev.text || "").slice(0, 2000),
+        kind: String(ev.kind || "Course notification").slice(0, 80),
+        senderName: "Mentor Kapil",
+        createdAt: window.firebaseServerTimestamp()
+      };
+      if (Number.isInteger(ev.day) && ev.day >= 0 && ev.day <= 4) noticePayload.day = ev.day;
+      if (ev.referenceTitle) noticePayload.referenceTitle = String(ev.referenceTitle).slice(0, 160);
+      if (ev.referenceUrl) noticePayload.referenceUrl = String(ev.referenceUrl).slice(0, 500);
+
+      try {
+        await window.firebaseSetDoc(noticeRef, noticePayload);
+      } catch (noticeErr) {
+        const code = String(noticeErr?.code || "");
+        if (!code.includes("permission-denied") && !code.includes("already-exists")) {
+          console.warn("Automated notice sync deferred", ev.id, noticeErr);
+          continue;
+        }
+      }
+
+      if (canEmail) {
+        const mailRef = window.firebaseDoc(db, "mail", ev.id);
+        const finalSubject = String(ev.subject || "").slice(0, 140);
+        const finalText = String(ev.text || "").slice(0, 1950);
+        const finalHtml = brandedEmailHtml(finalSubject, finalText, {
+          badgeText: ev.badgeText,
+          stats: ev.stats,
+          ctaLabel: ev.ctaLabel,
+          ctaUrl: PORTAL_PUBLIC_URL
+        }).slice(0, 15500);
+        try {
+          await window.firebaseSetDoc(mailRef, {
+            to: user.email,
+            from: MENTOR_FROM,
+            replyTo: "kapilnarula27july@gmail.com",
+            recipientUid: user.uid,
+            source: "digital-enablement-auto",
+            eventType: String(ev.eventType || "auto").slice(0, 60),
+            createdAt: window.firebaseServerTimestamp(),
+            message: { subject: finalSubject, text: finalText, html: finalHtml }
+          });
+        } catch (mailErr) {
+          const code = String(mailErr?.code || "");
+          if (!code.includes("permission-denied") && !code.includes("already-exists")) {
+            console.warn("Automated email queue deferred", ev.id, mailErr);
+          }
+        }
+      }
+
+      const stamp = new Date().toISOString();
+      state.autoCommsSent[ev.id] = stamp;
+      cached[ev.id] = stamp;
+      dispatched++;
+      addGeneratedNotification({
+        id: ev.id,
+        kind: ev.kind,
+        senderName: "Mentor Kapil",
+        title: ev.subject,
+        message: ev.noticeMessage || ev.text,
+        day: ev.day,
+        referenceTitle: ev.referenceTitle,
+        referenceUrl: ev.referenceUrl,
+        createdAt: stamp
+      });
+    }
+
+    state.autoCommsSent = pruneAutoCommsMap(state.autoCommsSent);
+    writeAutoCommsCache(user.uid, pruneAutoCommsMap(cached));
+    if (dispatched > 0) queueProgress(state);
+    return dispatched;
+  });
+  autoSyncCommsInFlight = run;
+  return run;
+}
+window.firebaseSyncMilestones = state => syncAutomatedLearnerCommunications(currentUser, state || activeLearnerState());
+
+let adminSweepInFlight = false;
+let lastAdminSweepSummary = "";
+function adminAutoSweepKey() { return "fieldGuideAdminSweep:" + localSessionDate(); }
+async function runAdminAutomatedCohortSweep(options = {}) {
+  if (!window.firebaseIsAdmin || !currentUser || !db || !window.firebaseWriteBatch || !window.firebaseGetDoc) return { sent: 0, checked: 0 };
+  if (adminSweepInFlight) return { sent: 0, checked: 0 };
+  adminSweepInFlight = true;
+  const statusEl = document.getElementById("adminAutoSweepStatus");
+  const btn = document.getElementById("runCohortAutoSweep");
+  if (btn) { btn.disabled = true; btn.textContent = "Checking cohort…"; }
+  if (statusEl && !options.silent) statusEl.textContent = "Scanning learners for pending daily reminders and milestone emails…";
+  try {
+    let emailsQueued = 0;
+    let noticesQueued = 0;
+    const recordsByUid = new Map();
+    adminAllDayRecords.forEach(rec => {
+      const uid = String(rec.uid || "");
+      if (!uid) return;
+      if (!recordsByUid.has(uid)) recordsByUid.set(uid, {});
+      recordsByUid.get(uid)[Number(rec.day) || 0] = rec;
+    });
+    const learners = adminUsers.filter(u => u.id && u.id !== currentUser.uid && String(u.email || "").includes("@"));
+    for (const learner of learners) {
+      const uid = learner.id;
+      const dayRecordsMap = recordsByUid.get(uid) || {};
+      const dayAwards = {};
+      (learner.completedDays || []).forEach(d => { dayAwards[d] = true; });
+      Object.values(dayRecordsMap).forEach(r => { if (r.dayComplete && Number(r.day) >= 1) dayAwards[Number(r.day) - 1] = true; });
+      const pseudoState = {
+        xp: Number(learner.xp) || 0,
+        done: Object.keys(dayAwards).map(Number),
+        dayAwards,
+        dayBadges: Array.isArray(learner.badges) ? learner.badges.slice() : [],
+        finalAssessment: { passed: !!dayRecordsMap[5]?.finalPassed },
+        assessments: {},
+        dailySections: {},
+        wheel: {}
+      };
+      const learnerFeedbackMap = {};
+      adminFeedback.filter(f => f.uid === uid).forEach(f => { learnerFeedbackMap["day-" + f.day] = f; });
+      const events = buildLearnerAutomatedEvents(uid, learner.displayName, learner.email, pseudoState, learnerFeedbackMap, dayRecordsMap);
+      const batch = window.firebaseWriteBatch(db);
+      let batchCount = 0;
+      for (const ev of events) {
+        const noticeRef = window.firebaseDoc(db, "users", uid, "notifications", ev.id);
+        const mailRef = window.firebaseDoc(db, "mail", ev.id);
+        const [noticeSnap, mailSnap] = await Promise.all([
+          window.firebaseGetDoc(noticeRef).catch(() => null),
+          window.firebaseGetDoc(mailRef).catch(() => null)
+        ]);
+        if (!noticeSnap?.exists()) {
+          const noticePayload = {
+            uid,
+            title: String(ev.subject || "").slice(0, 140),
+            message: String(ev.noticeMessage || ev.text || "").slice(0, 2000),
+            kind: String(ev.kind || "Course notification").slice(0, 80),
+            senderName: "Mentor Kapil",
+            createdAt: window.firebaseServerTimestamp()
+          };
+          if (Number.isInteger(ev.day) && ev.day >= 0 && ev.day <= 4) noticePayload.day = ev.day;
+          if (ev.referenceTitle) noticePayload.referenceTitle = String(ev.referenceTitle).slice(0, 160);
+          if (ev.referenceUrl) noticePayload.referenceUrl = String(ev.referenceUrl).slice(0, 500);
+          batch.set(noticeRef, noticePayload);
+          batchCount++;
+          noticesQueued++;
+        }
+        if (!mailSnap?.exists() && learner.email) {
+          const finalSubject = String(ev.subject || "").slice(0, 140);
+          const finalText = String(ev.text || "").slice(0, 1950);
+          const finalHtml = brandedEmailHtml(finalSubject, finalText, {
+            badgeText: ev.badgeText,
+            stats: ev.stats,
+            ctaLabel: ev.ctaLabel,
+            ctaUrl: PORTAL_PUBLIC_URL
+          }).slice(0, 15500);
+          batch.set(mailRef, {
+            to: learner.email,
+            from: MENTOR_FROM,
+            replyTo: "kapilnarula27july@gmail.com",
+            recipientUid: uid,
+            source: "digital-enablement-auto",
+            eventType: String(ev.eventType || "auto").slice(0, 60),
+            createdAt: window.firebaseServerTimestamp(),
+            message: { subject: finalSubject, text: finalText, html: finalHtml }
+          });
+          batchCount++;
+          emailsQueued++;
+        }
+      }
+      if (batchCount > 0) await batch.commit();
+    }
+    try { localStorage.setItem(adminAutoSweepKey(), new Date().toISOString()); } catch (_) {}
+    lastAdminSweepSummary = `Checked ${learners.length} learners · queued ${emailsQueued} emails and ${noticesQueued} in-app notifications (${new Date().toLocaleTimeString()}).`;
+    if (statusEl) statusEl.textContent = lastAdminSweepSummary;
+    if (!options.silent) window.toast?.(lastAdminSweepSummary);
+    return { sent: emailsQueued, notices: noticesQueued, checked: learners.length };
+  } catch (error) {
+    console.warn("Automated cohort sweep issue", error);
+    if (statusEl) statusEl.textContent = "Cohort check deferred: " + readableError(error);
+    if (!options.silent) window.toast?.(readableError(error));
+    return { sent: 0, checked: 0 };
+  } finally {
+    adminSweepInFlight = false;
+    if (btn) { btn.disabled = false; btn.textContent = "Send daily reminders & milestones now"; }
+  }
+}
+function maybeAutoRunDailySweep() {
+  if (!window.firebaseIsAdmin || !currentUser || !cloudReady) return;
+  if (!adminAnalyticsReady.users || !adminAnalyticsReady.days || !adminUsers.length) return;
+  try { if (localStorage.getItem(adminAutoSweepKey())) return; } catch (_) {}
+  runAdminAutomatedCohortSweep({ silent: true });
 }
 
 function bindEmailTemplateControls() {
@@ -1309,27 +1756,51 @@ function renderAdminDashboard(fromCache = false) {
   const attempts = adminUsers.reduce((sum, user) => sum + (Number(user.assessmentAttempts) || 0), 0);
   const passes = adminUsers.reduce((sum, user) => sum + (Number(user.assessmentPasses) || 0), 0);
   const avgXP = adminUsers.length ? Math.round(adminUsers.reduce((sum, user) => sum + (Number(user.xp) || 0), 0) / adminUsers.length) : 0;
-  const ratingAverage = field => {
-    const total = adminUsers.reduce((sum, user) => sum + (Number(user[field]) || 0), 0);
-    const count = adminUsers.filter(user => Number(user[field]) > 0).length;
+  const learnerCompletedDays = user => {
+    const set = new Set((user.completedDays || []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d < 5));
+    adminAllDayRecords.forEach(record => {
+      if (record.uid === user.id && record.dayComplete && Number(record.day) >= 1 && Number(record.day) <= 5) set.add(Number(record.day) - 1);
+    });
+    return Array.from(set).sort((a, b) => a - b);
+  };
+  const learnerAttendanceCount = user => Math.max(
+    Number(user.attendanceCount) || 0,
+    adminAttendance.filter(item => item.uid === user.id).length
+  );
+  const learnerRating = (user, field, summaryField) => {
+    const items = adminFeedback.filter(item => item.uid === user.id && Number(item[field]) >= 1 && Number(item[field]) <= 5);
+    if (items.length) return items.reduce((sum, item) => sum + Number(item[field]), 0) / items.length;
+    return Number(user[summaryField]) || 0;
+  };
+  const ratingAverage = (liveField, summaryField) => {
+    if (adminFeedback.length) {
+      const vals = adminFeedback.map(item => Number(item[liveField])).filter(v => v >= 1 && v <= 5);
+      if (vals.length) return (vals.reduce((sum, v) => sum + v, 0) / vals.length).toFixed(1);
+    }
+    const total = adminUsers.reduce((sum, user) => sum + (Number(user[summaryField]) || 0), 0);
+    const count = adminUsers.filter(user => Number(user[summaryField]) > 0).length;
     return count ? (total / count).toFixed(1) : "—";
   };
   const query = adminSearchTerm.trim().toLowerCase();
   const filtered = adminUsers.filter(user => `${user.displayName || ""} ${user.email || ""}`.toLowerCase().includes(query));
   const bars = Array.from({ length: 5 }, (_, day) => {
-    const count = adminUsers.filter(user => (user.completedDays || []).includes(day)).length;
+    const count = adminUsers.filter(user => learnerCompletedDays(user).includes(day)).length;
     const percent = adminUsers.length ? Math.round(count / adminUsers.length * 100) : 0;
     return `<div class="firebase-day-bar"><div><i style="height:${percent}%"></i></div><b>${count}</b><small>Module ${day + 1}</small></div>`;
   }).join("");
   const rows = filtered.map(user => {
     const rosterScores = adminRosterScores.get(user.id) || {};
     const scoreCell = phase => { const entry = rosterScores[phase]; return entry ? `${entry.score}/50${entry.day ? ` · Module ${entry.day}` : ""}${entry.legacy ? " · best on record" : ""}` : "—"; };
+    const completedList = learnerCompletedDays(user);
+    const attCount = learnerAttendanceCount(user);
+    const contentAvg = learnerRating(user, "contentRating", "averageContentRating");
+    const deliveryAvg = learnerRating(user, "deliveryRating", "averageDeliveryRating");
     return `<tr>
     <td class="user-cell"><b>${escapeHTML(user.displayName || "Learner")}</b><span>${escapeHTML(user.email || "")}</span><button class="action secondary admin-detail-button" data-learner-uid="${escapeHTML(user.id)}">View individual detail</button></td>
     <td>${escapeHTML(formatDate(user.lastLoginAt))}</td><td>${escapeHTML(formatDate(user.lastAttemptAt))}<br><span style="color:#7b8498">${escapeHTML(user.lastAttemptLabel || "")}</span></td>
-    <td>${escapeHTML(formatDate(user.createdAt))}</td><td>${(user.completedDays || []).length} / 5</td><td>${Number(user.sectionsCompleted) || 0} / 40</td>
+    <td>${escapeHTML(formatDate(user.createdAt))}</td><td>${completedList.length} / 5</td><td>${Number(user.sectionsCompleted) || 0} / 40</td>
     <td>${Number(user.assessmentPasses) || 0} / ${Number(user.assessmentAttempts) || 0}</td><td>${scoreCell("pre")}</td><td>${scoreCell("post")}</td><td>${Number(user.mockTestsPassed) || 0}</td>
-    <td>${Number(user.attendanceCount) || 0}</td><td>${Number(user.averageContentRating) ? `${Number(user.averageContentRating).toFixed(1)} / 5` : "—"}</td><td>${Number(user.averageDeliveryRating) ? `${Number(user.averageDeliveryRating).toFixed(1)} / 5` : "—"}</td>
+    <td>${attCount}</td><td>${contentAvg ? `${contentAvg.toFixed(1)} / 5` : "—"}</td><td>${deliveryAvg ? `${deliveryAvg.toFixed(1)} / 5` : "—"}</td>
     <td>${(user.badges || []).length}</td><td>${Number(user.xp) || 0}</td><td>${escapeHTML(formatDate(user.lastActivityAt))}</td></tr>`;
   }).join("");
   const selected = selectedAdminUid && adminUsers.find(user => user.id === selectedAdminUid);
@@ -1340,11 +1811,12 @@ function renderAdminDashboard(fromCache = false) {
   const feedbackRows = selectedFeedback.map(item => `<tr><td>Module ${item.day}</td><td>${item.contentRating} / 5</td><td>${item.deliveryRating} / 5</td><td>${escapeHTML(item.comment || "—")}</td><td>${escapeHTML(formatDate(item.submittedAt))}</td></tr>`).join("");
   const attendanceRows = selectedAttendance.map(item => `<tr><td>${escapeHTML(item.sessionDate || "—")}</td><td>Module ${item.day}</td><td>${escapeHTML(formatDate(item.punchedInAt))}</td><td>${escapeHTML(formatDate(item.punchedOutAt))}</td><td>${item.punchedOutAt ? "Complete" : "In progress"}</td></tr>`).join("");
   const recipientOptions = filtered.map(user => `<option value="${escapeHTML(user.id)}">${escapeHTML(user.displayName || "Learner")} · ${escapeHTML(user.email || "No email")}</option>`).join("");
-  const communications = `<section class="firebase-comms"><header class="firebase-comms-head"><div><span class="eyebrow" style="color:#5368c9">COURSE COMMUNICATIONS</span><h2>Notifications and Actions</h2><p>Send a live in-portal update and, when mail delivery is configured, a personalized email. Choose a polished template or write a custom message.</p></div><span class="firebase-live-indicator">ADMIN ONLY</span></header><div class="firebase-comms-grid"><label>Recipients<select id="adminMessageTarget"><option value="all">All current results · ${filtered.length} learner${filtered.length === 1 ? "" : "s"}</option>${recipientOptions}</select></label><label>Message type<select id="adminMessageKind"><option value="Reminder">Reminder</option><option value="Announcement">Announcement</option><option value="Session update">Session update</option><option value="Welcome">Welcome</option><option value="Completion">Completion</option><option value="Appreciation">Appreciation</option><option value="Certificate">Certificate</option><option value="Letter of recommendation">Letter of recommendation</option></select></label><label>Email template<select id="adminMessageTemplate"><option value="">Custom message</option><option value="welcome">Welcome</option><option value="completion">Completion</option><option value="appreciation">Appreciation</option><option value="certificate">Certificate ready</option><option value="lor">Letter of recommendation draft</option></select></label><label class="wide">Subject<input id="adminMessageSubject" maxlength="140" placeholder="Choose a template or write a subject"></label><label class="wide">Message<textarea id="adminMessageBody" maxlength="2000" placeholder="Choose a template or write the message learners should receive."></textarea><small class="firebase-template-note">Templates personalize learner name, course completion, and XP when queued.</small></label><label class="wide firebase-comms-check"><input id="adminMessageEmail" type="checkbox"><span>Also queue an email copy (requires configured mail delivery)</span></label></div><div class="firebase-comms-actions"><small>Emails use Mentor Kapil as sender through the configured mail provider. Certificate emails link to the portal; they do not attach a PDF. Review drafts before sending.</small><div class="firebase-comms-buttons"><button class="action secondary" id="testCourseEmail">Send test to Mentor Kapil</button><button class="action" id="sendCourseCommunication">Send to learners</button></div></div></section>`;
-  const details = selected ? `<section class="firebase-detail"><header class="firebase-detail-head"><div><span class="eyebrow" style="color:#5368c9">INDIVIDUAL LEARNER RECORD</span><h2>${escapeHTML(selected.displayName || "Learner")}</h2><p>${escapeHTML(selected.email || "")} · ${Number(selected.xp) || 0} XP · ${(selected.completedDays || []).length}/5 modules</p></div><button class="action secondary" id="closeAdminDetail">Close detail</button></header><div class="firebase-detail-scroll"><h3>Module-by-module performance &amp; final assessment scores</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Module</th><th>Sections</th><th>Pre-assessment</th><th>Post-assessment</th><th>Mock assessment</th><th>Spin challenge</th><th>Notes / assignment</th><th>Badge</th></tr></thead><tbody>${detailRows || `<tr><td colspan="8" class="firebase-empty">Daily progress records are syncing. Refresh in a moment.</td></tr>`}</tbody></table></div><h3>Daily learner feedback</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Module</th><th>Content</th><th>Delivery</th><th>Comment</th><th>Submitted</th></tr></thead><tbody>${feedbackRows || `<tr><td colspan="5" class="firebase-empty">No feedback submitted yet.</td></tr>`}</tbody></table></div><h3>Attendance punches</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Date</th><th>Session</th><th>Punch in</th><th>Punch out</th><th>Status</th></tr></thead><tbody>${attendanceRows || `<tr><td colspan="5" class="firebase-empty">No attendance punches recorded yet.</td></tr>`}</tbody></table></div></div></section>` : "";
+  const sweepStatus = escapeHTML(lastAdminSweepSummary || "Automatic daily reminders, module completions, certificate notices, thank-you & appreciation emails from kapilnarula27july@gmail.com run once per day.");
+  const communications = `<section class="firebase-comms"><header class="firebase-comms-head"><div><span class="eyebrow" style="color:#5368c9">COURSE COMMUNICATIONS</span><h2>Notifications and Actions</h2><p>Send a live in-portal update and personalized email from kapilnarula27july@gmail.com. Automated milestone, certificate, thank-you, appreciation &amp; daily pending-task reminders also sync automatically.</p></div><span class="firebase-live-indicator">ADMIN ONLY</span></header><div class="firebase-comms-grid"><label>Recipients<select id="adminMessageTarget"><option value="all">All current results · ${filtered.length} learner${filtered.length === 1 ? "" : "s"}</option>${recipientOptions}</select></label><label>Message type<select id="adminMessageKind"><option value="Reminder">Reminder</option><option value="Announcement">Announcement</option><option value="Session update">Session update</option><option value="Welcome">Welcome</option><option value="Completion">Completion</option><option value="Appreciation">Appreciation</option><option value="Certificate">Certificate</option><option value="Letter of recommendation">Letter of recommendation</option></select></label><label>Email template<select id="adminMessageTemplate"><option value="">Custom message</option><option value="welcome">Welcome</option><option value="completion">Completion</option><option value="appreciation">Appreciation</option><option value="certificate">Certificate ready</option><option value="lor">Letter of recommendation draft</option></select></label><label class="wide">Subject<input id="adminMessageSubject" maxlength="140" placeholder="Choose a template or write a subject"></label><label class="wide">Message<textarea id="adminMessageBody" maxlength="2000" placeholder="Choose a template or write the message learners should receive."></textarea><small class="firebase-template-note">Templates personalize learner name, course completion, and XP when queued.</small></label><label class="wide firebase-comms-check"><input id="adminMessageEmail" type="checkbox"><span>Also queue an email copy (requires configured mail delivery)</span></label></div><div class="firebase-comms-actions"><small>Emails use Mentor Kapil (kapilnarula27july@gmail.com) as sender through the configured mail provider.</small><div class="firebase-comms-buttons"><button class="action secondary" id="runCohortAutoSweep" type="button">Send daily reminders &amp; milestones now</button><button class="action secondary" id="testCourseEmail">Send test to Mentor Kapil</button><button class="action" id="sendCourseCommunication">Send to learners</button></div></div><p class="firebase-sync-note" id="adminAutoSweepStatus" role="status">${sweepStatus}</p></section>`;
+  const details = selected ? `<section class="firebase-detail"><header class="firebase-detail-head"><div><span class="eyebrow" style="color:#5368c9">INDIVIDUAL LEARNER RECORD</span><h2>${escapeHTML(selected.displayName || "Learner")}</h2><p>${escapeHTML(selected.email || "")} · ${Number(selected.xp) || 0} XP · ${learnerCompletedDays(selected).length}/5 modules</p></div><button class="action secondary" id="closeAdminDetail">Close detail</button></header><div class="firebase-detail-scroll"><h3>Module-by-module performance &amp; final assessment scores</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Module</th><th>Sections</th><th>Pre-assessment</th><th>Post-assessment</th><th>Mock assessment</th><th>Spin challenge</th><th>Notes / assignment</th><th>Badge</th></tr></thead><tbody>${detailRows || `<tr><td colspan="8" class="firebase-empty">Daily progress records are syncing. Refresh in a moment.</td></tr>`}</tbody></table></div><h3>Daily learner feedback</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Module</th><th>Content</th><th>Delivery</th><th>Comment</th><th>Submitted</th></tr></thead><tbody>${feedbackRows || `<tr><td colspan="5" class="firebase-empty">No feedback submitted yet.</td></tr>`}</tbody></table></div><h3>Attendance punches</h3><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Date</th><th>Session</th><th>Punch in</th><th>Punch out</th><th>Status</th></tr></thead><tbody>${attendanceRows || `<tr><td colspan="5" class="firebase-empty">No attendance punches recorded yet.</td></tr>`}</tbody></table></div></div></section>` : "";
   root.innerHTML = `<header class="firebase-admin-head"><div><span class="eyebrow" style="color:#5368c9">ADMIN · LIVE LEARNER OPERATIONS</span><h1 id="firebaseAdminTitle">Learner performance</h1><p>Live individual progress, assessment outcomes, feedback and session attendance. Learner notes and assignment text remain private.</p></div><span class="firebase-live-indicator">${adminAnalyticsLiveLabel()}</span></header>
     <div class="firebase-admin-kpis">${insights.kpis}</div>${insights.html}
-    <section class="firebase-analysis"><h2>Course pulse</h2><p>${attempts ? `${passes} passed tests out of ${attempts} recorded attempts (${Math.round(passes / attempts * 100)}% pass rate).` : "No assessment attempts have been recorded yet."} Average content rating: ${ratingAverage("averageContentRating")} / 5 · average delivery rating: ${ratingAverage("averageDeliveryRating")} / 5. Completion bars show learners who have finished each day.</p><div class="firebase-day-chart">${bars}</div></section>${communications}
+    <section class="firebase-analysis"><h2>Course pulse</h2><p>${attempts ? `${passes} passed tests out of ${attempts} recorded attempts (${Math.round(passes / attempts * 100)}% pass rate).` : "No assessment attempts have been recorded yet."} Average content rating: ${ratingAverage("contentRating", "averageContentRating")} / 5 · average delivery rating: ${ratingAverage("deliveryRating", "averageDeliveryRating")} / 5. Completion bars show learners who have finished each day.</p><div class="firebase-day-chart">${bars}</div></section>${communications}
     <section class="firebase-analysis"><h2>Assessment reports</h2><p>Download daily or consolidated pre, post, mock, and final assessment scores. PDF opens the print dialog; choose Save as PDF.</p><label>Module report <select id="assessmentDay"><option value="1">Module 1</option><option value="2">Module 2</option><option value="3">Module 3</option><option value="4">Module 4</option><option value="5">Module 5</option></select></label> <button class="action" id="dailyAssessCsv">Daily CSV</button> <button class="action secondary" id="dailyAssessPdf">Daily PDF</button> <button class="action" id="allAssessCsv">Consolidated CSV</button> <button class="action secondary" id="allAssessPdf">Consolidated PDF</button><p id="assessmentReportStatus" role="status"></p></section>
     <section class="firebase-users"><div class="panelhead"><div><h2>All learner records</h2><p class="assessment-sub">Open an individual profile for daily scores, notes/assignment completion, feedback, and attendance punches.</p></div></div><div class="firebase-users-toolbar"><input id="adminSearch" type="search" placeholder="Filter by learner name or email" aria-label="Filter learner records"><button class="action" id="downloadAdminCsv">Download performance CSV</button><button class="action secondary" id="downloadActivityCsv">Download feedback & attendance CSV</button></div><div class="firebase-table-wrap"><table class="firebase-table"><thead><tr><th>Learner</th><th>Last sign-in</th><th>Last attempt</th><th>Registered</th><th>Days</th><th>Sections</th><th>Assessment pass / attempts</th><th>Final pre score</th><th>Final post score</th><th>Mock passes</th><th>Attendance</th><th>Content rating</th><th>Delivery rating</th><th>Badges</th><th>XP</th><th>Last activity</th></tr></thead><tbody>${rows || `<tr><td colspan="16" class="firebase-empty">${adminUsers.length ? "No learners match this filter." : "No Google learner profiles are recorded yet."}</td></tr>`}</tbody></table></div><p class="firebase-sync-note">Live Firestore listeners · ${new Date().toLocaleTimeString()} · Learner progress, feedback and punches update as they are saved.</p></section>${details}`;
   document.getElementById("adminSearch")?.addEventListener("input", event => { adminSearchTerm = event.target.value; renderAdminDashboard(fromCache); });
@@ -1358,6 +1830,7 @@ function renderAdminDashboard(fromCache = false) {
   ["dailyAssessCsv","dailyAssessPdf","allAssessCsv","allAssessPdf"].forEach(id=>document.getElementById(id)?.addEventListener("click",async()=>{const s=document.getElementById("assessmentReportStatus");if(s)s.textContent="Preparing report…";try{await assessmentReport(id.endsWith("Csv")?"csv":"pdf",id.startsWith("all"));if(s)s.textContent="Report ready.";}catch(e){if(s)s.textContent="Report failed: "+readableError(e);}}));
   document.getElementById("downloadAdminCsv")?.addEventListener("click", downloadAdminCSV);
   document.getElementById("downloadActivityCsv")?.addEventListener("click", downloadAdminActivityCSV);
+  document.getElementById("runCohortAutoSweep")?.addEventListener("click", () => runAdminAutomatedCohortSweep({ silent: false }));
   document.getElementById("sendCourseCommunication")?.addEventListener("click", sendCourseCommunication);
   document.getElementById("testCourseEmail")?.addEventListener("click", sendTestCourseEmail);
   bindEmailTemplateControls();
@@ -1386,7 +1859,7 @@ async function getAssessmentReportRows(dayFilter) {
  return rows.sort((a,b)=>a.day-b.day||a.name.localeCompare(b.name));
 }
 function assessmentCSV(rows,label){const h=["Learner","Email","Module","Pre final score","Post final score","Pre scores/attempts","Post scores/attempts","Mock scores/attempts","Final assessment scores/attempts","XP","Badges","Module complete","Updated"];const cs=v=>csvCell(v);const body=rows.map(r=>[r.name,r.email,"Module "+r.day,r.preFinal,r.postFinal,r.pre,r.post,r.mock,r.final,r.xp,r.badges,r.complete,r.updated].map(cs).join(","));const blob=new Blob(["\\uFEFF"+[h.map(cs).join(","),...body].join("\\r\\n")],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=label+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-async function assessmentReport(format,allDays){const day=allDays?null:Number(document.getElementById("assessmentDay")?.value||1);const rows=await getAssessmentReportRows(day);if(format==="csv")return assessmentCSV(rows,allDays?"consolidated-assessment-report":"daily-assessment-report-day-"+day);const w=window.open("","_blank");if(!w)throw new Error("Allow pop-ups to print or save PDF.");const h=["Learner","Email","Module","Pre final score","Post final score","Pre attempts","Post attempts","Mock scores","Final assessment scores","XP","Badges","Complete","Updated"];const esc=escapeHTML;const table="<table><thead><tr>"+h.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+[r.name,r.email,r.day,r.preFinal,r.postFinal,r.pre,r.post,r.mock,r.final,r.xp,r.badges,r.complete,r.updated].map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";w.document.write("<!doctype html><html><head><title>Assessment report</title><style>body{font:12px Arial;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3df;padding:6px;text-align:left}th{background:#eaf0ff}</style></head><body><h1>"+(allDays?"Consolidated":"Daily · Module "+day)+" Assessment Report</h1><p>Digital Enablement Basics for Engineers · "+esc(new Date().toLocaleString())+"</p>"+table+"<script>window.onload=function(){window.print()}<\\/script></body></html>");w.document.close();}
+async function assessmentReport(format,allDays){const day=allDays?null:Number(document.getElementById("assessmentDay")?.value||1);const rows=await getAssessmentReportRows(day);if(format==="csv")return assessmentCSV(rows,allDays?"consolidated-assessment-report":"daily-assessment-report-day-"+day);const h=["Learner","Email","Module","Pre final score","Post final score","Pre attempts","Post attempts","Mock scores","Final assessment scores","XP","Badges","Complete","Updated"];const esc=escapeHTML;const table="<table><thead><tr>"+h.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+[r.name,r.email,r.day,r.preFinal,r.postFinal,r.pre,r.post,r.mock,r.final,r.xp,r.badges,r.complete,r.updated].map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";const html="<!doctype html><html><head><title>Assessment report</title><style>body{font:12px Arial;padding:24px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd3df;padding:6px;text-align:left}th{background:#eaf0ff}</style></head><body><h1>"+(allDays?"Consolidated":"Daily · Module "+day)+" Assessment Report</h1><p>Digital Enablement Basics for Engineers · "+esc(new Date().toLocaleString())+"</p>"+table+"</body></html>";const frame=document.createElement("iframe");frame.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0";frame.srcdoc=html;frame.onload=()=>{try{frame.contentWindow?.focus();frame.contentWindow?.print();}finally{setTimeout(()=>frame.remove(),1500);}};document.body.appendChild(frame);}
 
 function csvCell(value) {
   let text = String(value ?? "");
@@ -1639,6 +2112,7 @@ function startAdminListener() {
     assign(snapshot.docs.map(item => ({ ...item.data(), uid: item.data().uid || item.ref?.parent?.parent?.id || "" })));
     if (key === "days") rebuildAdminRosterScores();
     renderAdminDashboard(snapshot.metadata.fromCache);
+    maybeAutoRunDailySweep();
   }, error => {
     console.warn("Admin analytics collection unavailable: " + collectionName, error);
     adminAnalyticsReady[key] = true;
@@ -1653,6 +2127,7 @@ function startAdminListener() {
       adminUsers = snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => (dateValue(b.lastActivityAt)?.getTime() || 0) - (dateValue(a.lastActivityAt)?.getTime() || 0));
       rebuildAdminRosterScores();
       renderAdminDashboard(snapshot.metadata.fromCache);
+      maybeAutoRunDailySweep();
     }, onUsersError),
     watchGroup("days", "days", records => { adminAllDayRecords = records; }),
     watchGroup("feedback", "feedback", records => { adminFeedback = records; }),
@@ -1864,7 +2339,7 @@ function startLearnerActivityListeners(user) {
     if (latestState) queueProgress(latestState);
   }, error => window.firebaseSetCloudStatus(readableError(error), true));
   myNotificationsUnsubscribe = window.firebaseOnSnapshot(window.firebaseCollection(db, "users", user.uid, "notifications"), snapshot => {
-    myNotifications = snapshot.docs.map(item => item.data()).sort((a, b) => (dateValue(b.createdAt)?.getTime() || 0) - (dateValue(a.createdAt)?.getTime() || 0));
+    myNotifications = snapshot.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => (dateValue(b.createdAt)?.getTime() || 0) - (dateValue(a.createdAt)?.getTime() || 0));
     updateNotificationBadge();
     if (!document.getElementById("firebaseNotificationsPanel")?.hidden) renderNotificationsPanel();
   }, error => window.firebaseSetCloudStatus(readableError(error), true));
@@ -1960,8 +2435,19 @@ try {
   ]);
   const app = initializeApp(FIREBASE_CONFIG);
   auth = authSdk.getAuth(app);
+  if (authSdk.setPersistence) {
+    Promise.resolve(authSdk.setPersistence(auth, authSdk.browserLocalPersistence)).catch(() =>
+      authSdk.browserSessionPersistence ? authSdk.setPersistence(auth, authSdk.browserSessionPersistence).catch(() => {}) : undefined
+    );
+  }
   const firestoreReady = import(`${FIREBASE_SDK}/firebase-firestore.js`).then(firestoreSdk => {
-    db = firestoreSdk.getFirestore(app);
+    try {
+      db = firestoreSdk.initializeFirestore
+        ? firestoreSdk.initializeFirestore(app, { experimentalAutoDetectLongPolling: true })
+        : firestoreSdk.getFirestore(app);
+    } catch (_) {
+      db = firestoreSdk.getFirestore(app);
+    }
     window.firebaseDoc = firestoreSdk.doc;
     window.firebaseGetDoc = firestoreSdk.getDoc;
     window.firebaseGetDocs = firestoreSdk.getDocs;
@@ -2047,16 +2533,34 @@ try {
       syncNow(false);
     }
   };
+  let lastForegroundSyncAt = 0;
+  const refreshOnForeground = () => {
+    if (!currentUser || !cloudReady || document.visibilityState === "hidden") return;
+    const now = Date.now();
+    if (now - lastForegroundSyncAt < 8000) return;
+    lastForegroundSyncAt = now;
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+      syncTimer = 0;
+      syncNow(false);
+    } else {
+      hydrateProgressFromCloud(currentUser).then(() => syncAutomatedLearnerCommunications(currentUser, activeLearnerState()));
+    }
+  };
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushPendingSync();
+    else if (document.visibilityState === "visible") refreshOnForeground();
   });
+  document.addEventListener("freeze", flushPendingSync);
   window.addEventListener("pagehide", flushPendingSync);
+  window.addEventListener("focus", refreshOnForeground);
   window.addEventListener("online", () => {
     if (!currentUser || !cloudReady || !latestState) return;
     clearTimeout(syncRetryTimer);
     syncRetryTimer = 0;
     syncRetryDelay = 1000;
     syncNow(false);
+    syncAutomatedLearnerCommunications(currentUser, activeLearnerState());
   });
   const resetIdleLogoutTimer = () => {
     clearTimeout(idleLogoutTimer);
@@ -2173,6 +2677,7 @@ try {
       addDailyLearnerNotifications(user, latestState);
       updateNotificationBadge();
       await syncNow(true);
+      await syncAutomatedLearnerCommunications(user, activeLearnerState() || latestState);
       resetIdleLogoutTimer();
       clearInterval(attendanceAutoCloseTimer);
       attendanceAutoCloseTimer = setInterval(() => autoPunchOutExpiredAttendance(user.uid), 30000);
